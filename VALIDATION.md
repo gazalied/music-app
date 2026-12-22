@@ -54,3 +54,8 @@ Font provenance: unmodified Selawik Regular, Light, and Bold TTFs and OFL text d
 - Chromium mobile 390 × 844, real OPFS-backed synthetic MP3s with embedded artwork. Up Next begins below the first viewport. The former expanded-player border is absent. Current rows have animated three-bar indicators, and manually inserted tracks appear in a separate section preceding the source queue; no per-song playing/next labels.
 - Actual CDP touch gestures: both mini-player swipe directions stop and clear playback, hide the player, and remain dismissed after reload; library still contains all five test recordings. Tested resuming another song, swipe dismissal in the other direction, and preserving music data.
 - Edge double tap seeks ten seconds and displays directional neutral overlay inside actual album artwork; hold engages 2× and release restores original speed. No page runtime errors in test. Physical Android status-bar rendering remains OS-controlled.
+
+## v0.11 — nearby shuffle and queue history
+
+- Chromium 390 × 844 with 80 synthetic numbered Henry Rusli records and two manual-add fixtures. Started track 040, enabled shuffle, verified first 30 upcoming tracks are exactly 025–039 and 041–055 in randomized order. After Next, 040 remains above the new current row.
+- Changed Nearby shuffle from 30 to 10 in Settings; confirmed next ten are nearest unplayed records to the current track in source order. Swiped two manually inserted tracks into Play Next; historical rows remain, manual FIFO precedes automatic tail, and both queue and setting persist after reload. No uncaught page errors.

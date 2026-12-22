@@ -218,3 +218,13 @@ html.audio-active .row.active .equalizer i:nth-child(3),html.audio-active .queue
 #player.expanded .expanded-heading{box-shadow:0 -30px 0 var(--bg)}
 @media(max-height:540px){#player.expanded .player-face{justify-content:center}}
 @keyframes skip-chevron{0%{opacity:.65;transform:scale(.84)}100%{opacity:1;transform:scale(1)}}
+
+.actions #libraryAccess svg{width:24px;height:24px;display:block}
+.settings-section{border-top:1px solid var(--line);margin-top:18px;padding-top:12px}
+.settings-section h3{font:300 1.42rem/1.2 "Segoe UI Light","Segoe UI",Selawik,sans-serif;margin:0 0 10px;color:var(--ink);letter-spacing:-.035em}
+.settings-row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:1rem}
+.settings-row select{min-height:44px;background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:0 9px;font-size:16px}
+.queue-row.past{opacity:.70}
+.queue-row.past:focus-visible,.queue-row.past:hover{opacity:1}
+.queue-row.current{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.queue-earlier{color:var(--muted);font-size:.85rem;display:block;width:100%;text-align:center;padding:10px;min-height:44px}

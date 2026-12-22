@@ -24,7 +24,7 @@ For library display, files with exactly matching title, artist and album tags ar
 
 ## PWA v0.7 — updates and access
 
-HTML now uses explicit versioned stylesheet, script and module URLs; the service worker caches exact release URLs to avoid a new layout running old sorting logic. If the installed app still has an old worker, open [the latest build](https://gazalied.github.io/music-app/?v=0.10) rather than clearing local data.
+HTML now uses explicit versioned stylesheet, script and module URLs; the service worker caches exact release URLs to avoid a new layout running old sorting logic. If the installed app still has an old worker, open [the latest build](https://gazalied.github.io/music-app/?v=0.11) rather than clearing local data.
 
 Android may suspend/revoke browser file access even when the folder contents have not changed. The saved library index stays visible; renewed access can be requested via the utility menu or when opening an uncached track. Recent played linked audio is held in a bounded private browser cache (96 MiB total, 32 MiB per track) where storage permits, without copying the full library. Browser permissions and eviction still apply. Choose persistent permission if the browser offers it; the PWA cannot override the Android permission system.
 
@@ -45,3 +45,7 @@ MP3 supports embedded lyrical metadata through ID3v2 USLT (plain text) and SYLT 
 ## PWA v0.10 — player polish
 
 Horizontal swipes on the mini-player dismiss the playback session, including the current queue, without deleting tracks, cached source files, or statistics. With no session the bottom player is hidden. Buttons still advance or go back. Now Playing keeps the cover and controls on the initial viewport and reveals Up Next only by scrolling. Explicit Play Next additions are distinguished from the source queue by section dividers, and a theme-accent animated equalizer marks the current song instead of per-song labels. Neutral curved cover overlays indicate edge seeking; hold shows 2× in the artwork and releases back to the original rate.
+
+## PWA v0.11 — nearby shuffle and queue history
+
+Up Next retains earlier queue entries above the highlighted current song. Very long histories page earlier entries and upcoming songs without losing queue order. Settings (gear icon) now includes Nearby shuffle: the nearest 30 unplayed songs in the original active search/sort list are randomized first; subsequent distance groups follow. Choose 10, 20, 30, 50, 100 or All songs. If fewer songs remain, shuffle all remaining. Explicit Play Next additions stay ahead of automatic songs in FIFO order. Changing the setting reranks only the unplayed automatic tail; past entries, current song, and manual queue are preserved. The preference and playback queue persist locally.
