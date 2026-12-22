@@ -20,10 +20,24 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Install Android SDK components
+      - name: Install pinned Android SDK packages
         shell: bash
         run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          sdk="$RUNNER_TEMP/music-android-sdk"
+          tmp="$RUNNER_TEMP/music-android-packages"
+          mkdir -p "$sdk/platforms" "$sdk/build-tools" "$tmp/platform" "$tmp/build"
+          curl --fail --location --retry 3 "https://dl.google.com/android/repository/platform-35_r02.zip" -o "$tmp/platform.zip"
+          curl --fail --location --retry 3 "https://dl.google.com/android/repository/build-tools_r35_linux.zip" -o "$tmp/build.zip"
+          echo "0bb560a90a7a2cbd0dd8348224d518b638fe7949  $tmp/platform.zip" | sha1sum -c
+          echo "2cfaa0bbb2336e9ec18ed3ecea84fa2e2af607bc  $tmp/build.zip" | sha1sum -c
+          unzip -q "$tmp/platform.zip" -d "$tmp/platform"
+          unzip -q "$tmp/build.zip" -d "$tmp/build"
+          platform="$(find "$tmp/platform" -name android.jar -print -quit)"
+          tools="$(find "$tmp/build" -name aapt2 -print -quit)"
+          test -n "$platform"; test -n "$tools"
+          mv "$(dirname "$platform")" "$sdk/platforms/android-35"
+          mv "$(dirname "$tools")" "$sdk/build-tools/35.0.0"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
       - name: Build signed development APK
         run: bash android/build.sh
       - uses: actions/upload-artifact@v4
