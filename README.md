@@ -9,3 +9,7 @@ MP3 ID3v2.2/2.3/2.4 and ID3v1 are read locally, with embedded JPEG/PNG/WebP/GIF 
 Tests: `node tests/tags.mjs`.
 
 Design reference: [Windows Phone 8.1 and Xbox Music](https://blogs.windows.com/windowsexperience/2014/07/30/windows-phone-8-1-update-brings-cortana-to-new-markets-new-features/); [Microsoft Segoe UI](https://learn.microsoft.com/en-us/typography/font-list/segoe-ui).
+
+## Android native edition
+
+See [Android](android/README.md) for an installable edition that can enumerate shared, indexed audio from the phone after one permission, without selecting each file. Music remains on the device. The browser edition cannot obtain blanket access to Android's media library.

@@ -1,0 +1,33 @@
+name: Build Android Music APK
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+      - 'index.html'
+      - 'style.css'
+      - 'fonts/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK components
+        shell: bash
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Build signed development APK
+        run: bash android/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: music-android
+          path: android/build/music.apk
+          if-no-files-found: error
