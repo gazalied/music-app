@@ -1,5 +1,6 @@
-import {readTags,readLyrics} from './tags.mjs?v=0.12';
+import {readTags,readLyrics} from './tags.mjs?v=0.12.1';
 const $=id=>document.getElementById(id), audio=$('audio'), selection={view:'songs',detail:null,query:'',sort:'title'}, sort=new Intl.Collator(undefined,{numeric:false,sensitivity:'base'});
+let resetting=false;
 let linkedFolders=[],folderSyncBusy=false,metadataBusy=false,lastSync=0;
 let songs=[],queue=[],current=null,repeat=0,shuffle=false, db, epoch=0, playbackUrl=null,artUrls=[],history=[],stateTimer,restoring=false,importing=false;
 const media='mediaSession' in navigator?navigator.mediaSession:null;
@@ -8,10 +9,10 @@ const create=(tag,label,cls)=>{const e=document.createElement(tag);if(label!=nul
 function equalizer(){const e=create('span',null,'equalizer');e.setAttribute('aria-hidden','true');for(let i=0;i<3;i++)e.append(create('i'));return e;}
 function button(text,handler,cls){const b=create('button',text,cls);b.type='button';b.onclick=handler;return b}
 function openDB(){return new Promise((resolve,reject)=>{const x=indexedDB.open('local-music-store',2);x.onupgradeneeded=()=>{if(!x.result.objectStoreNames.contains('songs'))x.result.createObjectStore('songs',{keyPath:'id'});if(!x.result.objectStoreNames.contains('settings'))x.result.createObjectStore('settings');if(!x.result.objectStoreNames.contains('listening'))x.result.createObjectStore('listening',{keyPath:'id'})};x.onsuccess=()=>{x.result.onversionchange=()=>x.result.close();resolve(x.result)};x.onblocked=()=>notice('Close other Music tabs and reload to update the library.');x.onerror=()=>reject(x.error);});}
-function op(store,method,args=[],write=false){return new Promise((resolve,reject)=>{const t=db.transaction(store,write?'readwrite':'readonly'),r=t.objectStore(store)[method](...args);t.oncomplete=()=>resolve(r.result);t.onabort=()=>reject(t.error||r.error);t.onerror=()=>reject(t.error||r.error);});}
+function op(store,method,args=[],write=false){if(resetting||!db)return Promise.reject(new Error('Music storage closed'));return new Promise((resolve,reject)=>{const t=db.transaction(store,write?'readwrite':'readonly'),r=t.objectStore(store)[method](...args);t.oncomplete=()=>resolve(r.result);t.onabort=()=>reject(t.error||r.error);t.onerror=()=>reject(t.error||r.error);});}
 let sourceQueue=[],manualNext=[],queueOrigin='Library',autoplay=true;
 const config=()=>({current,queue,sourceQueue,manualNext,queueOrigin,autoplay,repeat,shuffle,time:Number.isFinite(audio.currentTime)?audio.currentTime:0});
-function save(){if(!db||restoring)return;clearTimeout(stateTimer);stateTimer=setTimeout(()=>op('settings','put',[config(),'player'],true).catch(()=>{}),125)}
+function save(){if(!db||restoring||resetting)return;clearTimeout(stateTimer);stateTimer=setTimeout(()=>op('settings','put',[config(),'player'],true).catch(()=>{}),125)}
 let noticeTimer;function notice(s){clearTimeout(noticeTimer);$('notice').textContent=/^(Library ready|Reading |\d+ added)/.test(s)?'':s;if(s)noticeTimer=setTimeout(()=>{$('notice').textContent='';},3500);}
 function coverFor(song){return song?.cover||(song?.album!=='Unknown album'?songs.find(s=>s.artist===song?.artist&&s.album===song?.album&&s.cover)?.cover:null);}
 function art(song,cls){const cover=coverFor(song),el=create('div',cover?'':'♫',cls);if(cover){const img=create('img');img.alt='';const url=URL.createObjectURL(cover);artUrls.push(url);img.src=url;img.loading='lazy';el.append(img);}return el;}
@@ -459,6 +460,27 @@ async function ingest(files){
 }
 $('import').onclick=()=>{if($('libraryDialog').open)$('libraryDialog').close();$('files').click();};$('files').onchange=e=>{const f=Array.from(e.target.files);e.target.value='';if($('libraryDialog').open)$('libraryDialog').close();void ingest(f);};
 const libraryDialog=$('libraryDialog');
+$('resetApp').onclick=async()=>{
+ if(resetting||!db){notice('Music storage is opening. Try again shortly.');return;}
+ if(!confirm('Reset Music? This permanently clears all listening history, imported copies, pins, settings and linked folders. Your original music files will not be deleted.'))return;
+ resetting=true;$('resetApp').disabled=true;$('resetApp').textContent='Resetting…';
+ clearTimeout(stateTimer);activeListen=null;dismissPlayback();clearTimeout(stateTimer);
+ const oldDB=db;db=null;oldDB.close();
+ try{
+  await new Promise((resolve,reject)=>{
+   const request=indexedDB.deleteDatabase('local-music-store');
+   request.onsuccess=resolve;request.onerror=()=>reject(request.error);
+   request.onblocked=()=>{$('resetApp').textContent='Close other Music tabs to finish reset';};
+  });
+  for(const key of Object.keys(localStorage))if(key.startsWith('music-'))localStorage.removeItem(key);
+  for(const key of Object.keys(sessionStorage))if(key.startsWith('music-'))sessionStorage.removeItem(key);
+  location.reload();
+ }catch(err){
+  $('resetApp').textContent='Reset failed — reload and retry';
+  notice('Reset failed: '+err.message);
+ }
+};
+
 $('libraryAccess').onclick=()=>{$('libraryReconnect').hidden=!linkedFolders.length;showShuffleSetting();libraryDialog.showModal();};$('libraryClose').onclick=()=>libraryDialog.close();
 $('libraryReconnect').onclick=()=>{libraryDialog.close();void syncFolders({ask:true,force:true});};
 const canLink=typeof window.showDirectoryPicker==='function';
@@ -513,6 +535,7 @@ async function* walkMusic(dir,prefix=[]){
   }
 }
 async function writeBatch(items,removed=[]){
+ if(resetting||!db)throw new Error('Music storage closed');
  if(!items.length&&!removed.length)return;
  await new Promise((resolve,reject)=>{
   const t=db.transaction('songs','readwrite'),store=t.objectStore('songs');
@@ -538,6 +561,7 @@ function provisionalSong(folder,path){
  return {id:folderSongId(folder,path),name,title:name.replace(/\.[^.]+$/,''),artist:'Unknown artist',album:'Unknown album',track:0,cover:null,folderId:folder.id,path,tagVersion:0,pendingMetadata:true,added:Date.now()};
 }
 async function syncFolders({ask=false,force=false}={}){
+ if(resetting)return;
  if(!db||!linkedFolders.length||folderSyncBusy||metadataBusy||importing)return;
  if(!force&&Date.now()-lastSync<30000)return;
  folderSyncBusy=true;if(!songs.length)selection.view='songs';
@@ -698,7 +722,9 @@ async function linkFolder(){
   libraryDialog.close();
   if(!canLink){if(canImportFolder)$('folders').click();else $('files').click();return;}
   try{
-    const handle=await window.showDirectoryPicker({mode:'read',id:'music-library',startIn:'downloads'});
+    let pickerId=localStorage.getItem('music-picker-id');
+    if(!pickerId){pickerId='music-'+crypto.randomUUID().replaceAll('-','').slice(0,22);localStorage.setItem('music-picker-id',pickerId);}
+    const handle=await window.showDirectoryPicker({mode:'read',id:pickerId,startIn:'downloads'});
     let same=null;
     for(const existing of linkedFolders){if(await handle.isSameEntry(existing.handle)){same=existing;break;}try{if(await existing.handle.resolve(handle)!==null){await syncFolders({force:true});return;}}catch{}}
     if(same)same.handle=handle;else linkedFolders.push({id:crypto.randomUUID(),handle});
@@ -806,7 +832,7 @@ function sampleListening(){
  activeListen.tick=now;activeListen.position=pos;activeListen.endedAt=new Date().toISOString();
 }
 function storeListening(reason,final=false){
- if(!activeListen||!db)return;
+ if(!activeListen||!db||resetting)return;
  sampleListening();const a=activeListen;
  if(a.seconds<.5){if(final)activeListen=null;return;}
  const rec={id:a.id,playId:a.playId,trackId:a.trackId,title:a.title,artist:a.artist,album:a.album,startedAt:a.startedAt,endedAt:a.endedAt,
@@ -898,4 +924,4 @@ async function upgradeLocalFlac(){
  }
 }
 if(pins.length&&selection.view==='songs'){selection.view='home';render();revealPivot('home');}
-if(linkedFolders.length)void syncFolders({force:true});else if(!localStorage.getItem('music-library-prompted')){localStorage.setItem('music-library-prompted','1');libraryDialog.showModal();}if(db&&!linkedFolders.length)void upgradeLocalFlac().catch(()=>{});if('serviceWorker'in navigator){const previousController=navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!previousController)return;if(audio.paused&&!folderSyncBusy&&!metadataBusy)location.reload();else notice('New version ready. Reload when you finish listening.');},{once:true});navigator.serviceWorker.register('./sw.js?v=0.12',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});}
+if(linkedFolders.length)void syncFolders({force:true});else if(!localStorage.getItem('music-library-prompted')){localStorage.setItem('music-library-prompted','1');libraryDialog.showModal();}if(db&&!linkedFolders.length)void upgradeLocalFlac().catch(()=>{});if('serviceWorker'in navigator){const previousController=navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!previousController)return;if(audio.paused&&!folderSyncBusy&&!metadataBusy)location.reload();else notice('New version ready. Reload when you finish listening.');},{once:true});navigator.serviceWorker.register('./sw.js?v=0.12.1',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});}
