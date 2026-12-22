@@ -25,3 +25,8 @@
 #player.expanded #toggle{width:64px;height:64px}
 #player.expanded #toggle svg{width:30px;height:30px}
 @media(max-height:540px){#player.expanded{gap:6px}#player.expanded #playing{margin-top:40px;gap:7px}#player.expanded .mini-art{max-height:31dvh}#player.expanded #current{font-size:24px}}
+
+.folder-sync{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:12px;max-width:660px;color:var(--muted);font-size:.83rem}
+.folder-sync span{overflow-wrap:anywhere;min-width:0}.folder-sync button{color:var(--accent);min-height:44px;flex:none;padding:0 8px;border:1px solid var(--line)}
+.actions #folder{color:var(--accent)}
+@media(max-width:700px){.actions{flex-wrap:wrap;gap:5px}.actions button{padding-inline:8px}}
