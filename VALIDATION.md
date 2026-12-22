@@ -30,3 +30,9 @@ Font provenance: unmodified Selawik Regular, Light, and Bold TTFs and OFL text d
 
 - 390 × 844 Chromium touch viewport: removed the LOCAL MUSIC eyebrow; the large music title exceeds 100 CSS px in font size without horizontal overflow.
 - Imported four actual synthetic MP3 files: filenames 0009 and 0011 plus two differently encoded tracks tagged with the same song/artist/album. The visible songs are 0009, 0011, 9 to 5 in that order. The grouped track lists both versions; selecting the longer version played the corresponding four-second file. No source files were removed.
+
+## v0.7 — reliable PWA cache migration and folder permissions
+
+- Served v0.6 to Chromium with its service worker active, replaced assets with v0.7, and navigated using a new version query. Even while the prior worker was controlling the tab, the versioned JS and CSS loaded correctly: 0009, 0011, 9 to 5 (one row) and the title measured over 150 CSS px in a 390 px viewport.
+- Simulated a lost directory grant with persisted directory handles from OPFS. The saved library remained visible without a recurring Reconnect banner. After a linked track had played and been cached, it played again after a simulated permission expiry without issuing a new permission request.
+- Verified that v0.7's new worker controls and reloads the shell and linked metadata while offline. Android's actual permission picker and Chrome's persistent grant policy are browser/device-controlled and were not directly tested.

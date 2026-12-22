@@ -23,3 +23,9 @@ In expanded Now Playing, **Lyrics** retrieves a matching lyric on request from [
 The **stats** pivot retains listening segments and playback durations in the device's IndexedDB. Export listening history as a plain-text file containing UTC daily totals, ranked artists/tracks and individual JSON Lines events. Play counts use a simple threshold of 30 seconds or half of a short track; seeking does not count as listening. The last few seconds of a session could be lost if Android kills the browser before the next checkpoint. Statistics are offline and are never uploaded by the app.
 
 For library display, files with exactly matching title, artist and album tags are grouped into one entry instead of duplicate song rows. If byte-identical content was not established, a version picker preserves access to each source file. A–Z sorting preserves literal leading zeros in numbered filenames rather than treating them as equivalent to an ordinary numeric song title.
+
+## PWA v0.7 — updates and access
+
+HTML now uses explicit versioned stylesheet, script and module URLs; the service worker caches exact release URLs to avoid a new layout running old sorting logic. If the installed app still has an old worker, open [the latest build](https://gazalied.github.io/music-app/?v=0.7) rather than clearing local data.
+
+Android may suspend/revoke browser file access even when the folder contents have not changed. The saved library index stays visible; renewed access can be requested via the utility menu or when opening an uncached track. Recent played linked audio is held in a bounded private browser cache (96 MiB total, 32 MiB per track) where storage permits, without copying the full library. Browser permissions and eviction still apply. Choose persistent permission if the browser offers it; the PWA cannot override the Android permission system.

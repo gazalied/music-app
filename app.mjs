@@ -1,5 +1,5 @@
-import {readTags} from './tags.mjs';
-import {findCover,findLyrics,parseLRC} from './online.mjs';
+import {readTags} from './tags.mjs?v=0.7';
+import {findCover,findLyrics,parseLRC} from './online.mjs?v=0.7';
 const $=id=>document.getElementById(id), audio=$('audio'), selection={view:'albums',detail:null,query:'',sort:'title'}, sort=new Intl.Collator(undefined,{numeric:false,sensitivity:'base'});
 let linkedFolders=[],folderSyncBusy=false,metadataBusy=false,lastSync=0;
 let songs=[],queue=[],current=null,repeat=0,shuffle=false, db, epoch=0, playbackUrl=null,artUrls=[],history=[],stateTimer,restoring=false,importing=false;
@@ -210,9 +210,9 @@ async function play(id,{resume=false,time=0}={}){
  const s=byId(id);if(!s)return;const seq=++epoch;let file;
  try{file=await fileForSong(s,!resume);}catch(e){
    if(seq!==epoch)return;if(resume&&!playbackUrl){current=id;render();}
-   notice('Reconnect the linked music folder to play this track.');return;
+   notice('Chrome needs renewed folder access for this uncached track.');$('folderSync').hidden=false;$('folderRefresh').hidden=false;$('folderRefresh').textContent='Reconnect';return;
  }
- if(seq!==epoch)return;if(s.folderId&&s.finger&&signature(file)!==s.finger){void readTags(file).then(async tags=>{const item={...s,...tags,finger:signature(file),tagVersion:2,duplicateChecked:false,pendingMetadata:false};await op('songs','put',[item],true);songs=songs.map(x=>x.id===item.id?item:x);if(current===item.id){setSession(item);render();}}).catch(()=>{});}
+ if(seq!==epoch)return;rememberPlayedAudio(s,file);if(s.folderId&&s.finger&&signature(file)!==s.finger){void readTags(file).then(async tags=>{const item={...s,...tags,finger:signature(file),tagVersion:2,duplicateChecked:false,pendingMetadata:false};await op('songs','put',[item],true);songs=songs.map(x=>x.id===item.id?item:x);if(current===item.id){setSession(item);render();}}).catch(()=>{});}
  finishListening('track changed');playInstance=crypto.randomUUID();current=id;
  if(playbackUrl)URL.revokeObjectURL(playbackUrl);playbackUrl=URL.createObjectURL(file);
  audio.src=playbackUrl;audio.load();setSession(s);$('onlineStatus').textContent=s.coverSource||'';$('coverLookup').textContent='Find cover online';if($('lyricsDialog').open)openLyrics();render();
@@ -244,7 +244,8 @@ async function ingest(files){
 }
 $('import').onclick=()=>{if($('libraryDialog').open)$('libraryDialog').close();$('files').click();};$('files').onchange=e=>{const f=Array.from(e.target.files);e.target.value='';if($('libraryDialog').open)$('libraryDialog').close();void ingest(f);};
 const libraryDialog=$('libraryDialog');
-$('libraryAccess').onclick=()=>libraryDialog.showModal();$('libraryClose').onclick=()=>libraryDialog.close();
+$('libraryAccess').onclick=()=>{$('libraryReconnect').hidden=!linkedFolders.length;libraryDialog.showModal();};$('libraryClose').onclick=()=>libraryDialog.close();
+$('libraryReconnect').onclick=()=>{libraryDialog.close();void syncFolders({ask:true,force:true});};
 const canLink=typeof window.showDirectoryPicker==='function';
 const canImportFolder='webkitdirectory' in $('folders');$('import').hidden=canLink;
 const isAudio=file=>supported.test(file.name)||file.type.startsWith('audio/');
@@ -256,13 +257,36 @@ async function permissionFor(handle,ask=false){
     return ask&&await handle.requestPermission({mode:'read'})==='granted';
   }catch{return false;}
 }
+const RECENT_AUDIO_LIMIT=96*1024*1024;
+const SINGLE_AUDIO_LIMIT=32*1024*1024;
+let cacheWrite=Promise.resolve();
 async function fileForSong(song,ask=false){
-  if(song.audio)return song.audio;
-  const folder=linkedFolders.find(f=>f.id===song.folderId);
-  if(!folder||!await permissionFor(folder.handle,ask))throw Error('Permission unavailable');
+ if(song.audio)return song.audio;
+ const folder=linkedFolders.find(f=>f.id===song.folderId);
+ if(!folder){if(song.cachedAudio)return song.cachedAudio;throw Error('Permission unavailable');}
+ let granted=await permissionFor(folder.handle,false);
+ if(!granted&&song.cachedAudio)return song.cachedAudio;
+ if(!granted&&ask)granted=await permissionFor(folder.handle,true);
+ if(!granted)throw Error('Permission unavailable');
+ try{
   let cursor=folder.handle;
   for(const name of song.path.slice(0,-1))cursor=await cursor.getDirectoryHandle(name);
   return (await cursor.getFileHandle(song.path.at(-1))).getFile();
+ }catch(e){if(song.cachedAudio)return song.cachedAudio;throw e;}
+}
+function rememberPlayedAudio(song,file){
+ if(!song.folderId||!file||file.size>SINGLE_AUDIO_LIMIT)return;
+ // Cache only tracks actually opened, not a new copy of the entire music collection.
+ cacheWrite=cacheWrite.catch(()=>{}).then(async()=>{
+   const item=byId(song.id);if(!item)return;
+   if(item.cachedAudio&&item.cachedAudio.size===file.size&&item.cachedAudio.lastModified===file.lastModified){item.cachedAt=Date.now();return;}
+   let total=songs.reduce((n,s)=>n+(s.id!==item.id?s.cachedAudio?.size||0:0),0);
+   const purge=songs.filter(s=>s.id!==item.id&&s.cachedAudio).sort((a,b)=>(a.cachedAt||0)-(b.cachedAt||0));
+   const changed=[];
+   for(const old of purge){if(total+file.size<=RECENT_AUDIO_LIMIT)break;total-=old.cachedAudio.size;delete old.cachedAudio;delete old.cachedAt;changed.push(old);}
+   if(total+file.size>RECENT_AUDIO_LIMIT)return;
+   item.cachedAudio=file;item.cachedAt=Date.now();changed.push(item);await writeBatch(changed);
+ }).catch(()=>{/* limited storage is not a playback failure */});
 }
 const definitelyNotAudio=/\.(jpg|jpeg|png|gif|webp|heic|avif|pdf|doc|docx|ppt|pptx|xls|xlsx|zip|rar|7z|apk|txt|csv|json|html|svg|epub|mkv|avi|mov|iso)$/i;
 async function* walkMusic(dir,prefix=[]){
@@ -284,12 +308,13 @@ async function writeBatch(items,removed=[]){
 function folderUI(text,needsGrant=false){
   $('folderSync').hidden=!linkedFolders.length&&!text;
   $('folderStatus').textContent=text||'';
-  $('folderRefresh').hidden=!linkedFolders.length||!needsGrant;
+  $('folderRefresh').hidden=!linkedFolders.length||!needsGrant||songs.length>0;
+  $('libraryReconnect').hidden=!linkedFolders.length;
   $('folderRefresh').textContent=needsGrant?'Reconnect':'Sync';
 }
 function trackCount(){return songs.filter(s=>s.folderId&&!s.duplicateOf).length;}
 function linkedSummary(locked=0,errors=0,suffix=''){
- return linkedFolders.length+' linked folder'+(linkedFolders.length===1?'':'s')+' · '+trackCount()+' tracks'+(locked?' · '+locked+' need permission':'')+(errors?' · '+errors+' could not sync':'')+suffix;
+ return linkedFolders.length+' linked folder'+(linkedFolders.length===1?'':'s')+' · '+trackCount()+' tracks'+(locked?(songs.length?' · saved library':' · '+locked+' need permission'):'')+(errors?' · '+errors+' could not sync':'')+suffix;
 }
 function provisionalSong(folder,path){
  const name=path.at(-1);
@@ -341,8 +366,8 @@ async function syncFolders({ask=false,force=false}={}){
   songs=[...byKey.values()];queue=queue.filter(id=>byId(id));
   if(current&&!byId(current)){finishListening('track removed');audio.pause();audio.removeAttribute('src');audio.load();if(playbackUrl)URL.revokeObjectURL(playbackUrl);playbackUrl=null;current=null;palette=null;applyPalette();}
   save();render();
-  folderUI(linkedSummary(locked,errors,jobs.length?' · finishing metadata':' · up to date'),!!locked);
-  if(locked)notice('Folder access needs to be renewed. Tap Reconnect.');
+  folderUI(linkedSummary(locked,errors,jobs.length?' · finishing metadata':locked?'':' · up to date'),!!locked);
+  if(locked&&songs.length)notice('');else if(locked)notice('Folder access needs to be renewed. Tap Reconnect.');
   else if(errors)notice('Some folders could not be fully enumerated; their cached tracks are kept.');
   else notice('');
  }finally{folderSyncBusy=false;lastSync=Date.now();}
@@ -383,6 +408,7 @@ async function enrichJobs(jobs,locked,errors){
      const tags=await readTags(file).catch(()=>({title:file.name.replace(/\.[^.]+$/,''),artist:'Unknown artist',album:'Unknown album',track:0,cover:null}));
      const item={...tags,tagVersion:2,id,name:file.name,folderId:folder.id,path,finger,added:old?.added||Date.now(),pendingMetadata:false,duplicateChecked:true};
      if(old?.coverSource&&!item.cover){item.cover=old.cover;item.coverSource=old.coverSource;item.coverRelease=old.coverRelease;}
+     if(old?.cachedAudio){item.cachedAudio=old.cachedAudio;item.cachedAt=old.cachedAt;}
      return {item};
     }catch{return {failed:true};}
    }));
@@ -399,7 +425,7 @@ async function enrichJobs(jobs,locked,errors){
    // Let Android service UI/input between batches.
    await new Promise(r=>setTimeout(r,30));
   }
-  render();folderUI(linkedSummary(locked,errors,failed?' · '+failed+' metadata unavailable':' · up to date'),!!locked);
+  render();folderUI(linkedSummary(locked,errors,failed?' · '+failed+' metadata unavailable':locked?'':' · up to date'),!!locked);
   if(updated&&!locked&&!errors)notice('Library ready · artwork indexed');
  }catch(e){notice('Some metadata could not be saved. Existing tracks are still available.');}
  finally{metadataBusy=false;lastSync=Date.now();}
@@ -532,4 +558,4 @@ async function upgradeLocalFlac(){
   const good=batch.filter(Boolean);if(good.length){await writeBatch(good);const map=new Map(good.map(s=>[s.id,s]));songs=songs.map(s=>map.get(s.id)||s);render();if(map.has(current))setSession(byId(current));}
  }
 }
-if(linkedFolders.length)void syncFolders({force:true});else if(!localStorage.getItem('music-library-prompted')){localStorage.setItem('music-library-prompted','1');libraryDialog.showModal();}if(db&&!linkedFolders.length)void upgradeLocalFlac().catch(()=>{});if('serviceWorker'in navigator){const previousController=navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!previousController)return;if(audio.paused&&!folderSyncBusy&&!metadataBusy)location.reload();else notice('New version ready. Reload when you finish listening.');},{once:true});navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});}
+if(linkedFolders.length)void syncFolders({force:true});else if(!localStorage.getItem('music-library-prompted')){localStorage.setItem('music-library-prompted','1');libraryDialog.showModal();}if(db&&!linkedFolders.length)void upgradeLocalFlac().catch(()=>{});if('serviceWorker'in navigator){const previousController=navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!previousController)return;if(audio.paused&&!folderSyncBusy&&!metadataBusy)location.reload();else notice('New version ready. Reload when you finish listening.');},{once:true});navigator.serviceWorker.register('./sw.js?v=0.7',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});}

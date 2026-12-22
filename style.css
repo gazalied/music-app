@@ -106,3 +106,9 @@ header .actions{top:-7px;right:0}
 #versionsDialog::backdrop{background:#0009}
 .version-option{display:block;width:100%;padding:12px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .version-option b,.version-option small{display:block}.version-option small{color:var(--muted);margin-top:3px}
+
+/* Use almost the entire available width for the title, as on a Metro panorama. */
+@media(max-width:700px){
+ header{padding-top:29px;margin-bottom:18px}
+ header .brand{font-size:clamp(90px,43vw,200px);line-height:.82;letter-spacing:-.075em;max-width:100%;overflow:hidden;margin:7px 0 22px;white-space:nowrap}
+}
