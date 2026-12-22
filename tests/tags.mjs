@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {readTags} from '../tags.mjs';
+const b=s=>Buffer.from(s,'utf8');
+const ss=n=>[(n>>21)&127,(n>>14)&127,(n>>7)&127,n&127];
+const frame=(id,payload)=>Buffer.concat([b(id),Buffer.from(ss(payload.length)),Buffer.alloc(2),payload]);
+const value=(id,s)=>frame(id,Buffer.concat([Buffer.from([3]),b(s)]));
+const png=Buffer.from('89504e470d0a1a0a','hex');
+const f=Buffer.concat([value('TIT2','Musik lengkap'),value('TPE1','Artist é'),value('TALB','Album'),value('TRCK','3/9'),frame('APIC',Buffer.concat([Buffer.from([0]),b('image/png\0'),Buffer.from([3,0]),png]))]);
+const tagged=new File([b('ID3'),Buffer.from([4,0,0,...ss(f.length)]),f],'example.mp3');
+const m=await readTags(tagged);
+assert.deepEqual([m.title,m.artist,m.album,m.track,m.cover.type],['Musik lengkap','Artist é','Album',3,'image/png']);
+assert.deepEqual(Buffer.from(await m.cover.arrayBuffer()),png);
+const tail=Buffer.alloc(128);tail.write('TAGExample');tail.write('Artist',33);tail.write('Legacy',63);tail[126]=7;
+const old=await readTags(new File([Buffer.alloc(32),tail],'old.mp3'));
+assert.deepEqual([old.title,old.artist,old.album,old.track],['Example','Artist','Legacy',7]);
+const other=await readTags(new File([Buffer.alloc(1)],'Some Song.flac'));
+assert.deepEqual([other.title,other.artist],['Some Song','Unknown artist']);
+console.log('ID3v2.4 UTF-8 text/track/APIC, ID3v1 fallback, and filename fallback passed.');
