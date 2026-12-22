@@ -66,7 +66,15 @@ async function readFLAC(file,m,onlyLyrics){
  }
  return m;
 }
-export function readTags(file){return readMetadata(file,false);}
+// A sequence of replacement/question marks is lost metadata, not a Japanese title.
+export function damagedTitle(value){const t=String(value??'').trim();return /\ufffd/.test(t)||(/\?{2,}/.test(t)&&!/[\p{L}\p{N}]/u.test(t));}
+export function repairTitle(song,filename=song.name??''){
+ if(!damagedTitle(song.title))return song;
+ const stem=String(filename).replace(/\.[^.]+$/,'').trim();
+ const good=stem&&!damagedTitle(stem)&&/[\p{L}\p{N}]/u.test(stem);
+ return {...song,title:good?stem:(song.track?'Unknown title (track '+song.track+')':'Unknown title'),titleDamaged:true};
+}
+export async function readTags(file){const m=repairTitle(await readMetadata(file,false),file.name);return {...m,titleDamaged:!!m.titleDamaged,titleRepairVersion:1};}
 export async function readLyrics(file){return (await readMetadata(file,true)).lyrics;}
 async function readMetadata(file,onlyLyrics){
  const name=file.name??'', ext=name.split('.').pop().toLowerCase(),m={title:name.replace(/\.[^.]+$/,''),artist:'Unknown artist',album:'Unknown album',track:0,cover:null,lyrics:null};
