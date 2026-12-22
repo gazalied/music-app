@@ -95,3 +95,14 @@ header,main{max-width:1110px}
 .stats-section .stats-row.artist{grid-template-columns:minmax(0,1fr) auto}
 
 .list-more{display:block;text-align:center;width:100%;padding:12px;font-size:.9rem;color:var(--muted);min-height:44px}
+
+/* A large, uncluttered Metro title, with the two utility actions above it. */
+header{padding-top:26px;margin-bottom:22px}
+header .brand{font-size:clamp(78px,11vw,140px);line-height:.87;margin:7px 0 22px;letter-spacing:-.062em}
+header .actions{top:-7px;right:0}
+@media(max-width:700px){header{padding-top:29px;margin-bottom:22px}header .brand{font-size:clamp(85px,33.5vw,150px);line-height:.86;margin:7px 0 22px;letter-spacing:-.062em}}
+.row .versions-btn{color:var(--accent);font-size:.75rem;flex:0 0 auto;min-width:24px;min-height:44px;padding:0 5px;white-space:nowrap}
+#versionsDialog{width:min(430px,calc(100% - 30px));max-height:80dvh;background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:22px;font:inherit}
+#versionsDialog::backdrop{background:#0009}
+.version-option{display:block;width:100%;padding:12px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.version-option b,.version-option small{display:block}.version-option small{color:var(--muted);margin-top:3px}

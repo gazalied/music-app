@@ -25,3 +25,8 @@ Font provenance: unmodified Selawik Regular, Light, and Bold TTFs and OFL text d
 - Real Chromium OPFS directory handles used as a picker simulation, with every getFile call deliberately delayed by 1 second. All 18 song filenames were visible in 63 ms (on the test machine) before any tags were displayed. On reload, the same 18 paths were checked without any getFile calls. Actual Android directory enumeration speed still depends on its provider, but the audio file opening is no longer on the critical path.
 - Verified a generated blue embedded cover produced a blue accent rgb(55,129,230). Artwork newly enriched for the currently playing track updates both color and media session. Monochrome artwork uses a neutral contrast-preserving accent.
 - Existing manual imports and linked references are compared by exact SHA-256 for plausible duplicates up to 24 MiB, after discovery; only identical content is hidden from the visible library. File originals and retained copies are never deleted.
+
+## v0.6 — Music title, grouped recordings and sorting
+
+- 390 × 844 Chromium touch viewport: removed the LOCAL MUSIC eyebrow; the large music title exceeds 100 CSS px in font size without horizontal overflow.
+- Imported four actual synthetic MP3 files: filenames 0009 and 0011 plus two differently encoded tracks tagged with the same song/artist/album. The visible songs are 0009, 0011, 9 to 5 in that order. The grouped track lists both versions; selecting the longer version played the corresponding four-second file. No source files were removed.
