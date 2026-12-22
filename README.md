@@ -24,7 +24,7 @@ For library display, files with exactly matching title, artist and album tags ar
 
 ## PWA v0.7 — updates and access
 
-HTML now uses explicit versioned stylesheet, script and module URLs; the service worker caches exact release URLs to avoid a new layout running old sorting logic. If the installed app still has an old worker, open [the latest build](https://gazalied.github.io/music-app/?v=0.9) rather than clearing local data.
+HTML now uses explicit versioned stylesheet, script and module URLs; the service worker caches exact release URLs to avoid a new layout running old sorting logic. If the installed app still has an old worker, open [the latest build](https://gazalied.github.io/music-app/?v=0.10) rather than clearing local data.
 
 Android may suspend/revoke browser file access even when the folder contents have not changed. The saved library index stays visible; renewed access can be requested via the utility menu or when opening an uncached track. Recent played linked audio is held in a bounded private browser cache (96 MiB total, 32 MiB per track) where storage permits, without copying the full library. Browser permissions and eviction still apply. Choose persistent permission if the browser offers it; the PWA cannot override the Android permission system.
 
@@ -41,3 +41,7 @@ The full-screen player has its own scrolling surface and browser Back returns to
 Search anticipates the first result after a short typing pause. It reads at most one candidate into memory, bounded to 12 MiB, and never prompts for permission in advance. A cold file not yet cached or prepared still depends on Android's storage provider; recent songs and the next queued song retain v0.8's fast path. The library count lives in the settings dialog; duplicate version indicators are hidden without deleting files. The viewport discourages pinch/double-tap zoom (user accessibility overrides may still apply).
 
 MP3 supports embedded lyrical metadata through ID3v2 USLT (plain text) and SYLT (timestamped text). This app does not display lyrics in v0.9. See [ID3v2.4 frames](https://id3.org/id3v2.4.0-frames).
+
+## PWA v0.10 — player polish
+
+Horizontal swipes on the mini-player dismiss the playback session, including the current queue, without deleting tracks, cached source files, or statistics. With no session the bottom player is hidden. Buttons still advance or go back. Now Playing keeps the cover and controls on the initial viewport and reveals Up Next only by scrolling. Explicit Play Next additions are distinguished from the source queue by section dividers, and a theme-accent animated equalizer marks the current song instead of per-song labels. Neutral curved cover overlays indicate edge seeking; hold shows 2× in the artwork and releases back to the original rate.
