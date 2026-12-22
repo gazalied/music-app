@@ -1,0 +1,16 @@
+import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';
+const src=fs.readFileSync('app.mjs','utf8');
+const songs=Array.from({length:40},(_,i)=>({id:String(i+1)}));
+const c={sourceQueue:songs.slice(0,20).map(s=>s.id),manualNext:[],manualTail:[],continuationTail:[],queueExcluded:[],continuationMode:'source',queueOrigin:'Search',queue:songs.slice(0,20).map(s=>s.id),current:'1',pendingTrack:null,history:[],shuffle:false,queueShown:60,queuePriorShown:30,prepared:null,notice:()=>{},prepareNext:()=>{},save:()=>{},renderQueue:()=>{},renderPlayer:()=>{},byId:id=>songs.find(s=>s.id===id),libraryGroups:()=>({representatives:songs}),sortSongs:s=>s,shuffleList:ids=>[...ids].reverse(),nearbyShuffle:(ids,pivot,rank)=>[...ids].sort((a,b)=>Math.abs(rank.indexOf(a)-rank.indexOf(pivot))-Math.abs(rank.indexOf(b)-rank.indexOf(pivot))),play:id=>{c.played=id},selection:{detail:null,query:''}};
+vm.createContext(c);vm.runInContext(src.slice(src.indexOf('function startQueue('),src.indexOf('function setShuffle(')),c);
+c.addPlayNext('35');assert.equal(c.queue[1],'35');assert.equal(c.manualNext.join(','),'35');
+c.addToQueue('34');assert.equal(c.queue.at(-1),'34');assert.equal(c.manualTail.join(','),'34');
+c.removeFromQueue('18');assert(!c.queue.includes('18'));
+c.chooseContinuation('random');assert.equal(c.queue[0],'1');assert.equal(c.queue[1],'35');assert.equal(c.queue.at(-1),'34');assert.deepEqual(Array.from(c.queue.slice(2,12)),['2','3','4','5','6','7','8','9','10','11']);assert.equal(c.queue[12],'40');assert(!c.queue.includes('18'));assert.equal(new Set(c.queue).size,c.queue.length);
+c.chooseContinuation('nearby');assert.equal(c.queue[12],'12');assert.equal(c.queue.at(-1),'34');assert(!c.queue.includes('18'));
+c.chooseContinuation('source');assert(!c.queue.includes('40'));assert(c.queue.includes('20'));assert(!c.queue.includes('18'));assert.equal(c.queue.at(-1),'34');
+c.addPlayNext('34');assert.equal(c.queue[2],'34');assert.equal(c.manualTail.length,0);
+c.removeFromQueue('35');assert(!c.queue.includes('35'));assert(!c.manualNext.includes('35'));
+c.startGroupShuffle(songs.slice(0,5),'Album');assert.equal(c.queue.length,5);assert.equal(c.played,'5');assert.equal(c.continuationMode,'source');assert.equal(c.queueExcluded.length,0);
+assert.match(src,/if\(dx>0\)addPlayNext\(id\);else addToQueue\(id\)/);assert.doesNotMatch(fs.readFileSync('index.html','utf8'),/id="queueOrigin"/);assert.match(fs.readFileSync('index.html','utf8'),/id="queueDock"/);assert.match(fs.readFileSync('style.css','utf8'),/#player\.expanded #queueDock:not\(\[hidden\]\).*position:sticky/);
+console.log('Queue gestures, remove, continuation choices, near/full-source pools, sticky dock markup: passed');
