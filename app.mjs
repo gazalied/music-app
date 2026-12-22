@@ -1,4 +1,4 @@
-import {readTags,readLyrics,repairTitle} from './tags.mjs?v=0.12.4';
+import {readTags,readLyrics,repairTitle} from './tags.mjs?v=1.0';
 const $=id=>document.getElementById(id), audio=$('audio'), selection={view:'songs',detail:null,query:'',sort:'title'}, sort=new Intl.Collator(undefined,{numeric:false,sensitivity:'base'});
 let resetting=false;
 let linkedFolders=[],folderSyncBusy=false,metadataBusy=false,lastSync=0;
@@ -39,48 +39,21 @@ function libraryGroups(){
  }
  return {representatives,versions};
 }
-const kindLabel={song:'song',artist:'artist',album:'album'};
-let pins=[];
-try{const saved=JSON.parse(localStorage.getItem('music-pins')||'[]');if(Array.isArray(saved))pins=saved.filter(x=>x&&kindLabel[x.kind]&&typeof x.key==='string').slice(0,200);}catch{}
-const pinKey=(kind,s)=>kind==='artist'?tagKey(s.artist):kind==='album'?JSON.stringify([tagKey(s.album),tagKey(s.artist)]):!s.titleDamaged&&s.artist&&s.album&&s.artist!=='Unknown artist'&&s.album!=='Unknown album'?JSON.stringify([tagKey(s.title),tagKey(s.artist),tagKey(s.album)]):JSON.stringify(['file',s.id]);
-function pinDescriptor(kind,s){return{kind,key:pinKey(kind,s),id:s.id,title:kind==='artist'?s.artist:kind==='album'?s.album:s.title,subtitle:kind==='artist'?'':s.artist};}
-function isPinned(p){return pins.some(x=>x.kind===p.kind&&x.key===p.key);}
-function pinButton(p,refresh=false){
- const b=button(null,()=>{
-  if(isPinned(p))pins=pins.filter(x=>x.kind!==p.kind||x.key!==p.key);else pins.push(p);
-  try{localStorage.setItem('music-pins',JSON.stringify(pins));}catch{}
-  update();if(refresh||selection.view==='home')render();
- },'pin-toggle');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3l6 6-4 1-4 4-.4 4-3-3-5 5-1-1 5-5-3-3 4-.4 4-4z"/></svg>';
- function update(){const on=isPinned(p);b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',(on?'Unpin ':'Pin ')+p.title);b.title=(on?'Unpin ':'Pin ')+p.title;}
- update();return b;
-}
+// v1.0 keeps the existing library, stats and playback but retires pinned tiles.
+try{localStorage.removeItem('music-pins');}catch{}
+const groupKey=(kind,s)=>kind==='artist'?tagKey(s.artist):JSON.stringify([tagKey(s.album),tagKey(s.artist)]);
+function groupDescriptor(kind,s){return{kind,key:groupKey(kind,s),title:kind==='artist'?s.artist:s.album,subtitle:kind==='artist'?'':s.artist};}
 function groupSongs(list,kind){
- const map=new Map();for(const song of list){const key=pinKey(kind,song);if(!map.has(key))map.set(key,[]);map.get(key).push(song);}
+ const map=new Map();for(const song of list){const key=groupKey(kind,song);if(!map.has(key))map.set(key,[]);map.get(key).push(song);}
  return [...map].map(([key,items])=>({key,items,representative:items.find(s=>s.cover)||items[0]}));
 }
 function openGroup(kind,key,name){
  selection.view=kind==='artist'?'artists':'albums';selection.detail={kind,key,name};selection.query='';$('search').value='';render();revealPivot(selection.view);window.scrollTo(0,0);animateContent(1,true);
 }
-function tileCard(desc,s,open,{pinned=false,unavailable=false}={}){
- const card=create('article',null,'metro-card'+(unavailable?' unavailable':'')),b=button(null,open,'metro-open');b.disabled=unavailable;
+function tileCard(desc,s,open){
+ const card=create('article',null,'metro-card'),b=button(null,open,'metro-open');
  b.append(art(s,'tile-art'),create('small',desc.kind,'tile-kind'));
- const copy=create('span',null,'tile-caption');copy.append(create('b',desc.title));if(unavailable||desc.subtitle)copy.append(create('small',unavailable?'Not in library':desc.subtitle));b.append(copy);card.append(b,pinButton(desc,pinned));return card;
-}
-function renderHome(box,list){
- const h=create('h2','pinned','library-section-title');box.append(h);
- if(!pins.length){const go=button('Browse songs',()=>switchPivot('songs'),'home-shortcut');go.append(create('span','→'));box.append(go);}
- else {
-  const grid=create('div',null,'metro-grid');
-  for(const p of pins){
-   const group=list.filter(s=>pinKey(p.kind,s)===p.key),song=group.find(x=>x.id===p.id)||group.find(s=>s.cover)||group[0];
-   grid.append(tileCard(p,song,()=>{if(!song)return;if(p.kind==='song')startQueue(song.id,sortSongs(list),'Library');else openGroup(p.kind,p.key,p.title);},{pinned:true,unavailable:!song}));
-  }
-  box.append(grid);
- }
- const recent=[...listenRecords.values()].sort((a,b)=>Date.parse(b.startedAt)-Date.parse(a.startedAt));
- const used=new Set();const recentSongs=[],byRecording=new Map(list.map(s=>[JSON.stringify([tagKey(s.title),tagKey(s.artist),tagKey(s.album)]),s])),byRecentId=new Map(list.map(s=>[s.id,s]));
- for(const r of recent){const indexed=byRecentId.get(r.trackId),match=indexed&&indexed.title===r.title&&indexed.artist===r.artist&&indexed.album===r.album?indexed:byRecording.get(JSON.stringify([tagKey(r.title),tagKey(r.artist),tagKey(r.album)]));if(match&&!used.has(match.id)){used.add(match.id);recentSongs.push(match);if(recentSongs.length>=6)break;}}
- if(recentSongs.length){box.append(create('h2','recently played','library-section-title'));const grid=create('div',null,'metro-grid');for(const s of recentSongs)grid.append(tileCard(pinDescriptor('song',s),s,()=>startQueue(s.id,sortSongs(list),'Library')));box.append(grid);}
+ const copy=create('span',null,'tile-caption');copy.append(create('b',desc.title));if(desc.subtitle)copy.append(create('small',desc.subtitle));b.append(copy);card.append(b);return card;
 }
 function shuffleList(list){let q=[...list];for(let i=q.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q[i],q[j]]=[q[j],q[i]];}return q}
 const shuffleOptions=new Set([0,10,20,30,50,100]);
@@ -113,30 +86,29 @@ function render(){
  const key=JSON.stringify([selection.view,selection.detail?.key,selection.query,selection.sort]);if(key!==listKey){listKey=key;listLimit=80;}
  clearArt();const box=$('content');box.replaceChildren();const q=selection.query.trim().toLowerCase(),matches=s=>!q||[s.title,s.artist,s.album,s.name].some(t=>String(t).toLowerCase().includes(q))||!!q&&String(s.path?.join('/')||'').toLowerCase().includes(q);
  for(const b of $('pivots').children)b.dataset.view===selection.view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
- document.querySelector('.toolbar').hidden=selection.view==='stats'||selection.view==='home';
+ document.querySelector('.toolbar').hidden=selection.view==='stats';
  if(selection.view==='stats'){renderStats(box);renderPlayer();return;}
  const {representatives:visibleSongs,versions}=libraryGroups();
- if(selection.view==='home'){renderHome(box,visibleSongs);renderPlayer();return;}
  if(!songs.length){const x=create('section',null,'empty');x.append(create('h2','Your music, here.'));x.append(button('Choose music folder',()=>libraryDialog.showModal(),'home-shortcut'));box.append(x);renderPlayer();return;}
  let list=sortSongs(visibleSongs.filter(s=>matches(s)||(versions.get(s.id)||[]).some(matches)));
  if(selection.detail){
-  const {kind,key,name}=selection.detail;list=list.filter(s=>pinKey(kind,s)===key);
+  const {kind,key,name}=selection.detail;list=list.filter(s=>groupKey(kind,s)===key);
   if(kind==='album'&&selection.sort==='title')list.sort((a,b)=>(a.track||Infinity)-(b.track||Infinity)||sort.compare(a.title,b.title));
   box.append(button('← '+selection.view,()=>{selection.detail=null;render();animateContent(-1,true);},'detail-back'));
-  const heading=create('div',null,'detail-heading');heading.append(create('h2',name));if(list[0])heading.append(pinButton(pinDescriptor(kind,list[0])));box.append(heading);
+  const heading=create('div',null,'detail-heading');heading.append(create('h2',name));box.append(heading);
   if(list.length){const shuffleGroup=button('⤨ Shuffle',()=>startGroupShuffle(list,name),'dialog-primary');shuffleGroup.setAttribute('aria-label','Shuffle '+name);shuffleGroup.style.margin='0 0 12px';box.append(shuffleGroup);}
  }else if(selection.view==='artists'||selection.view==='albums'){
   const kind=selection.view==='artists'?'artist':'album',groups=groupSongs(list,kind);
   groups.sort((a,b)=>sort.compare(kind==='artist'?a.representative.artist:a.representative.album,kind==='artist'?b.representative.artist:b.representative.album));
   const grid=create('div',null,'metro-grid');
   for(const g of groups.slice(0,listLimit)){
-   const p=pinDescriptor(kind,g.representative);grid.append(tileCard(p,g.representative,()=>openGroup(kind,g.key,p.title)));
+   const p=groupDescriptor(kind,g.representative);grid.append(tileCard(p,g.representative,()=>openGroup(kind,g.key,p.title)));
   }box.append(grid);pageMore(box,groups.length);if(!groups.length)box.append(create('p','No matching music.','empty'));renderPlayer();return;
  }
  if(list.length){const group=create('div');for(const s of list.slice(0,listLimit)){
   const variants=versions.get(s.id)||[],row=create('div',null,'row'),b=button(null,()=>{if(Date.now()<rowClickBlockedUntil)return;startQueue(s.id,list);});
   row.dataset.track=s.id;row.playableIds=new Set(variants.map(x=>x.id));row.classList.toggle('active',row.playableIds.has(current)||s.id===current);
-  const info=create('span');info.append(create('b',s.title),create('small',label(s)));if(s.titleDamaged)b.title='Title tag unreadable; using filename or track number';b.append(art(s,'row-art'),info,equalizer());row.append(b,pinButton(pinDescriptor('song',s)));
+  const info=create('span');info.append(create('b',s.title),create('small',label(s)));if(s.titleDamaged)b.title='Title tag unreadable; using filename or track number';b.append(art(s,'row-art'),info,equalizer());row.append(b);
   const hint=create('span','＋ play next','swipe-hint');hint.hidden=true;row.append(hint);b.addEventListener('keydown',e=>{if(e.shiftKey&&e.key==='Enter'){e.preventDefault();addPlayNext(s.id);}else if(e.altKey&&e.key==='Enter'){e.preventDefault();addToQueue(s.id);}});
   group.append(row);
  }box.append(group);pageMore(box,list.length);}
@@ -550,7 +522,7 @@ $('import').onclick=()=>{if($('libraryDialog').open)$('libraryDialog').close();$
 const libraryDialog=$('libraryDialog');
 $('resetApp').onclick=async()=>{
  if(resetting||!db){notice('Music storage is opening. Try again shortly.');return;}
- if(!confirm('Reset Music? This permanently clears all listening history, imported copies, pins, settings and linked folders. Your original music files will not be deleted.'))return;
+ if(!confirm('Reset Music? This permanently clears all listening history, imported copies, settings and linked folders. Your original music files will not be deleted.'))return;
  resetting=true;$('resetApp').disabled=true;$('resetApp').textContent='Resetting…';
  clearTimeout(stateTimer);activeListen=null;dismissPlayback();clearTimeout(stateTimer);
  const oldDB=db;db=null;oldDB.close();
@@ -845,14 +817,14 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 window.addEventListener('focus',()=>void syncFolders());
 setInterval(()=>{if(document.visibilityState==='visible')void syncFolders();},120000);
 
-const pivots=['home','songs','artists','albums','stats'];
+const pivots=['songs','artists','albums','stats'];
 function revealPivot(v){const nav=$('pivots'),b=nav.querySelector('[data-view='+v+']');if(!b)return;const a=nav.getBoundingClientRect(),r=b.getBoundingClientRect();if(r.right>a.right)nav.scrollLeft+=r.right-a.right+8;else if(r.left<a.left)nav.scrollLeft-=a.left-r.left+8;}
 function switchPivot(v){if(!pivots.includes(v))return;const direction=pivots.indexOf(v)-pivots.indexOf(selection.view);if(!direction&&!selection.detail)return;selection.view=v;selection.detail=null;if(v==='stats')storeListening('playing');render();revealPivot(v);animateContent(direction>=0?1:-1);}
 $('pivots').onclick=e=>{const v=e.target.closest('[data-view]')?.dataset.view;if(v)switchPivot(v);};
 let rowClickBlockedUntil=0,miniClickBlockedUntil=0,rowGesture=null,miniGesture=null,backGesture=null;
 const dxEnough=(dx,dy)=>Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5;
 function startRowGesture(e){
- if(e.button!==0||e.target.closest('.pin-toggle,.queue-remove,.queue-choice'))return;
+ if(e.button!==0||e.target.closest('.queue-remove,.queue-choice'))return;
  const row=e.target.closest('.row,.queue-gesture-row');if(!row||!row.dataset.track)return;
  rowGesture={id:e.pointerId,row,x:e.clientX,y:e.clientY,drag:false};
 }
@@ -1027,5 +999,4 @@ async function upgradeLocalFlac(){
   const good=batch.filter(Boolean);if(good.length){await writeBatch(good);const map=new Map(good.map(s=>[s.id,s]));replaceSongs(songs.map(s=>map.get(s.id)||s));render();if(map.has(current))setSession(byId(current));}
  }
 }
-if(pins.length&&selection.view==='songs'){selection.view='home';render();revealPivot('home');}
-if(linkedFolders.length)void syncFolders({force:true});else if(!localStorage.getItem('music-library-prompted')){localStorage.setItem('music-library-prompted','1');libraryDialog.showModal();}if(db&&!linkedFolders.length)void upgradeLocalFlac().catch(()=>{});if('serviceWorker'in navigator){const previousController=navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!previousController)return;if(audio.paused&&!folderSyncBusy&&!metadataBusy)location.reload();else notice('New version ready. Reload when you finish listening.');},{once:true});navigator.serviceWorker.register('./sw.js?v=0.12.4',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});}
+if(linkedFolders.length)void syncFolders({force:true});else if(!localStorage.getItem('music-library-prompted')){localStorage.setItem('music-library-prompted','1');libraryDialog.showModal();}if(db&&!linkedFolders.length)void upgradeLocalFlac().catch(()=>{});if('serviceWorker'in navigator){const previousController=navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!previousController)return;if(audio.paused&&!folderSyncBusy&&!metadataBusy)location.reload();else notice('New version ready. Reload when you finish listening.');},{once:true});navigator.serviceWorker.register('./sw.js?v=1.0',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});}

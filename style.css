@@ -235,11 +235,6 @@ html.audio-active .row.active .equalizer i:nth-child(3),html.audio-active .queue
 .browse-bar nav button{flex:0 0 auto}
 .browse-bar .actions{flex:none}
 @media(max-width:700px){.browse-bar nav{gap:16px}.browse-bar nav button{font-size:clamp(27px,7.5vw,40px)}}
-.pin-toggle{flex:0 0 34px!important;width:34px;height:40px;min-height:40px;padding:0;display:grid;place-items:center;border:0;color:var(--muted);background:none;z-index:2}
-.pin-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.pin-toggle[aria-pressed=true]{color:var(--accent)}
-.pin-toggle[aria-pressed=true] svg{fill:currentColor;stroke:currentColor}
-.row .pin-toggle{margin-left:-7px}
 .library-section-title{font:300 2rem/1 "Segoe UI Light","Segoe UI",Selawik,sans-serif;letter-spacing:-.045em;margin:15px 0 14px}
 .metro-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px}
 .metro-card{min-width:0;position:relative;aspect-ratio:1;background:var(--panel)}
@@ -250,8 +245,6 @@ html.audio-active .row.active .equalizer i:nth-child(3),html.audio-active .queue
 .metro-card .tile-caption{position:absolute;bottom:0;left:0;right:0;padding:25px 10px 10px;background:linear-gradient(transparent,#000c 45%,#000e);color:white;font-size:.98rem;line-height:1.15;display:grid;gap:5px}
 .metro-card .tile-caption b,.metro-card .tile-caption small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .metro-card .tile-caption small{font-size:.76rem;color:#eee}
-.metro-card>.pin-toggle{position:absolute;top:5px;right:5px;background:#111b;color:white;width:34px;height:34px;min-height:34px}
-.metro-card>.pin-toggle[aria-pressed=true]{color:var(--accent)}
 .metro-card.unavailable .metro-open{opacity:.58}
 .metro-card .tile-kind{position:absolute;top:12px;left:10px;font-size:.71rem;font-weight:700;color:white;background:#0008;padding:3px 5px}
 .home-shortcut{display:flex;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--line);color:var(--ink);padding:16px 13px;width:100%;font-size:1.1rem;margin-bottom:15px;min-height:56px}

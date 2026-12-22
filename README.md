@@ -1,4 +1,4 @@
-# Music — local library
+# Music v1.0 — local library
 
 A local-only PWA inspired by Windows Phone 8.1 Xbox Music. It uses installed Segoe UI/Segoe UI Light when present; browsers without that font use the bundled, metrically compatible [Microsoft Selawik](https://github.com/microsoft/Selawik) (SIL OFL 1.1, license in fonts/LICENSE.txt). The app is not affiliated with Microsoft. Audio and the listening library stay local; current playback uses only local metadata and embedded artwork.
 
@@ -20,11 +20,23 @@ The Metro-inspired pivots support swipe/slide transitions and the active album c
 
 The **stats** pivot retains listening segments and playback durations in the device's IndexedDB. Export listening history as a plain-text file containing UTC daily totals, ranked artists/tracks and individual JSON Lines events. Play counts use a simple threshold of 30 seconds or half of a short track; seeking does not count as listening. The last few seconds of a session could be lost if Android kills the browser before the next checkpoint. Statistics are offline and are never uploaded by the app.
 
-For library display, files with exactly matching title, artist and album tags are grouped into one entry instead of duplicate song rows. Distinct source files are retained even if the current library presentation groups identical tags. A–Z sorting preserves literal leading zeros in numbered filenames rather than treating them as equivalent to an ordinary numeric song title.
+For library display, only verified byte-identical files or aliases of the same filesystem entry are grouped. Distinct audio files remain visible even when their metadata matches. A–Z sorting preserves literal leading zeros in numbered filenames rather than treating them as equivalent to an ordinary numeric song title.
 
-## PWA v0.7 — updates and access
+## v1.0
 
-HTML now uses explicit versioned stylesheet, script and module URLs; the service worker caches exact release URLs to avoid a new layout running old sorting logic. If the installed app still has an old worker, open [the latest build](https://gazalied.github.io/music-app/?v=0.12) rather than clearing local data.
+- Four tabs: Songs, Artists, Albums, Stats. Home and pins are retired.
+- Local folder linking, import and metadata progress, artist/album shuffle, embedded lyrics, and listening-history export.
+- Separate manual Play next and Add to queue gestures, queue removal, and Continue here / Nearby / Go wild automatic queue choices.
+- Scroll-linked compact player, shuffle, repeat all, repeat one, and stop after the current song.
+- Reset Music clears local app data only after explicit confirmation; original audio files remain untouched. Updating to v1.0 removes only the retired pins preference, not the library or stats.
+
+Run the tests from the repository root: `node tests/tags.mjs`, `node tests/lyrics.mjs`, `node tests/reset.cjs`, `node tests/progress.mjs`, `node tests/repeat.mjs`, `node tests/queue.mjs`, `node tests/v1.mjs`.
+
+## Release history (pre-v1.0)
+
+### PWA v0.7 — updates and access
+
+HTML now uses explicit versioned stylesheet, script and module URLs; the service worker caches exact release URLs to avoid a new layout running old sorting logic. If the installed app still has an old worker, open [the latest build](https://gazalied.github.io/music-app/?v=1.0) rather than clearing local data.
 
 Android may suspend/revoke browser file access even when the folder contents have not changed. The saved library index stays visible; renewed access can be requested via the utility menu or when opening an uncached track. Recent played linked audio is held in a bounded private browser cache (96 MiB total, 32 MiB per track) where storage permits, without copying the full library. Browser permissions and eviction still apply. Choose persistent permission if the browser offers it; the PWA cannot override the Android permission system.
 
