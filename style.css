@@ -317,3 +317,19 @@ html.audio-active .row.active .equalizer i:nth-child(3),html.audio-active .queue
 .queue-choice{min-height:44px;min-width:0;padding:6px 3px;border:1px solid var(--line);text-align:center;font-size:.8rem;background:var(--panel);color:var(--ink)}
 .queue-choice[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
 @media(max-width:370px){#player.expanded #queueDock .controls button{width:28px;min-width:28px;padding:3px}#dockArt{width:32px;height:32px}}
+
+/* Equal dimensions prevent any circular play button from being squeezed by flex. */
+#player.expanded #queueDock .controls button{width:34px;height:34px;min-width:34px;min-height:34px;flex:0 0 34px;aspect-ratio:1;padding:4px}
+#player.expanded #queueDock #dock-toggle{width:40px;height:40px;min-width:40px;min-height:40px;flex:0 0 40px;aspect-ratio:1;border-radius:50%;padding:6px}
+#player.expanded #queueDock #dock-toggle svg{fill:currentColor;stroke:none;width:21px;height:21px}
+#player.expanded #queueDock .controls button:not(#dock-toggle){border-radius:0}
+@media(max-width:370px){
+ #player.expanded #queueDock .controls button{width:29px;height:29px;min-width:29px;min-height:29px;flex:0 0 29px}
+ #player.expanded #queueDock #dock-toggle{width:36px;height:36px;min-width:36px;min-height:36px;flex:0 0 36px}
+}
+/* Scroll-linked scale/crossfade. The queue's geometry is stable in both directions. */
+@media(prefers-reduced-motion:no-preference){
+ #player.expanded .player-face{transform:scale(var(--face-scale,1));transform-origin:center 16%;opacity:var(--face-alpha,1);will-change:transform,opacity}
+ #player.expanded #queueDock:not([hidden]){transform:translateY(var(--dock-shift,0px));opacity:var(--dock-alpha,1);will-change:transform,opacity}
+}
+.queue-choices{margin:13px 0 4px;border-bottom:0;padding:12px 0 5px}
