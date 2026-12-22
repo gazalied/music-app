@@ -19,3 +19,9 @@ Font provenance: unmodified Selawik Regular, Light, and Bold TTFs and OFL text d
 - Linked folder scan now uses a bounded 12-file pool and batched IndexedDB writes, skips common non-audio files and reuses unchanged metadata; results render progressively. OPFS handles simulated the picker and exercised reloading the linked directory.
 - Lyrics and Cover Art Archive adapters tested with mock API responses; LRCLIB public sample request returned a successful CORS-enabled response. Actual MusicBrainz lookup from this test environment returned HTTP 403; cover requests fail gracefully and are not guaranteed. No content was uploaded.
 - Played tagged audio, paused, opened stats, exported text history and verified title/duration fields in the file. Reload restored listening history. Node tag fixtures passed; actual generated FLAC file returned embedded image and metadata.
+
+## Linked-library quick discovery / v0.5
+
+- Real Chromium OPFS directory handles used as a picker simulation, with every getFile call deliberately delayed by 1 second. All 18 song filenames were visible in 63 ms (on the test machine) before any tags were displayed. On reload, the same 18 paths were checked without any getFile calls. Actual Android directory enumeration speed still depends on its provider, but the audio file opening is no longer on the critical path.
+- Verified a generated blue embedded cover produced a blue accent rgb(55,129,230). Artwork newly enriched for the currently playing track updates both color and media session. Monochrome artwork uses a neutral contrast-preserving accent.
+- Existing manual imports and linked references are compared by exact SHA-256 for plausible duplicates up to 24 MiB, after discovery; only identical content is hidden from the visible library. File originals and retained copies are never deleted.

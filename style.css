@@ -93,3 +93,5 @@ header,main{max-width:1110px}
 #player.expanded .player-extras{flex-wrap:wrap;gap:7px}
 #onlineStatus{width:100%;text-align:center;color:var(--muted);font-size:.8rem}
 .stats-section .stats-row.artist{grid-template-columns:minmax(0,1fr) auto}
+
+.list-more{display:block;text-align:center;width:100%;padding:12px;font-size:.9rem;color:var(--muted);min-height:44px}
