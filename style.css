@@ -112,3 +112,18 @@ header .actions{top:-7px;right:0}
  header{padding-top:29px;margin-bottom:18px}
  header .brand{font-size:clamp(90px,43vw,200px);line-height:.82;letter-spacing:-.075em;max-width:100%;overflow:hidden;margin:7px 0 22px;white-space:nowrap}
 }
+
+/* Two pivots and utility icons share a single baseline, with full-size touch targets. */
+header{padding-top:0;margin-bottom:14px}
+.browse-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:17px}
+.browse-bar nav{margin:0;gap:clamp(13px,4vw,38px);min-width:0;overflow:visible}
+.browse-bar .actions{position:static;flex:0 0 auto;flex-wrap:nowrap;gap:3px;align-items:center}
+.browse-bar .actions button{width:44px;height:44px}
+@media(max-width:700px){
+ header{padding-top:0;margin-bottom:14px}
+ header .brand{margin-bottom:12px}
+ .browse-bar nav button{font-size:clamp(28px,8vw,42px)}
+}
+.row button:first-child:last-child{flex:1;min-width:0;text-align:left}
+.row .versions-btn:last-child{flex:0 0 auto;min-width:24px}
+#player[data-loading="true"] #playing small{opacity:.7}

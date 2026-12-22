@@ -36,3 +36,9 @@ Font provenance: unmodified Selawik Regular, Light, and Bold TTFs and OFL text d
 - Served v0.6 to Chromium with its service worker active, replaced assets with v0.7, and navigated using a new version query. Even while the prior worker was controlling the tab, the versioned JS and CSS loaded correctly: 0009, 0011, 9 to 5 (one row) and the title measured over 150 CSS px in a 390 px viewport.
 - Simulated a lost directory grant with persisted directory handles from OPFS. The saved library remained visible without a recurring Reconnect banner. After a linked track had played and been cached, it played again after a simulated permission expiry without issuing a new permission request.
 - Verified that v0.7's new worker controls and reloads the shell and linked metadata while offline. Android's actual permission picker and Chrome's persistent grant policy are browser/device-controlled and were not directly tested.
+
+## v0.8 — faster playback and duplicate reconciliation
+
+- Browser QA on a 390 × 844 touch viewport with four synthetic MP3s. With filesystem getFile artificially delayed 900 ms, an initial cold tap took about 970–980 ms, while a prepared Next tap took 61–63 ms. Tested both sequential and shuffle playback; Next did not reopen the prepared file. This is a controlled browser test, not a physical Android benchmark.
+- Confirmed Songs and Stats only; utility and theme buttons align with pivots, title remains large without horizontal overflow, expanded player has no online lookup controls. Stats export, theme switching and offline reload remain functional.
+- Simulated two already-linked overlapping directories using a real OPFS handle, and separately imported a byte-identical track under a new filename. The scanner reconciled aliases, kept distinct versions, retained original data, and displayed three expected song rows. Exact content/entry comparison, not song title alone, drives alias identification.
