@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import fs from 'node:fs';
+const src=fs.readFileSync('app.mjs','utf8');
+const ctx={queue:['a','b','c'],repeat:0};vm.createContext(ctx);vm.runInContext(src.slice(src.indexOf('function adjacentTarget('),src.indexOf('function prepareFile(')),ctx);
+assert.equal(ctx.adjacentTarget('b',true),'c');assert.equal(ctx.adjacentTarget('c',true),null);
+ctx.repeat=1;assert.equal(ctx.adjacentTarget('c',true),'a');
+ctx.repeat=2;assert.equal(ctx.adjacentTarget('b',true),'b');assert.equal(ctx.adjacentTarget('b',false),'c');
+ctx.repeat=3;assert.equal(ctx.adjacentTarget('a',true),null);assert.equal(ctx.adjacentTarget('a',false),'b');assert.equal(ctx.adjacentTarget('c',false),'a');
+assert.match(src,/repeat=\(repeat\+1\)%4/);assert.match(src,/saved\.autoplay===false\?3/);assert.match(src,/repeatStop:/);assert.doesNotMatch(fs.readFileSync('index.html','utf8'),/id="autoplay"/);
+console.log('Four repeat states, stop at natural end, manual next, old autoplay migration: passed');
