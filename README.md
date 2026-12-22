@@ -24,10 +24,20 @@ For library display, files with exactly matching title, artist and album tags ar
 
 ## PWA v0.7 — updates and access
 
-HTML now uses explicit versioned stylesheet, script and module URLs; the service worker caches exact release URLs to avoid a new layout running old sorting logic. If the installed app still has an old worker, open [the latest build](https://gazalied.github.io/music-app/?v=0.8) rather than clearing local data.
+HTML now uses explicit versioned stylesheet, script and module URLs; the service worker caches exact release URLs to avoid a new layout running old sorting logic. If the installed app still has an old worker, open [the latest build](https://gazalied.github.io/music-app/?v=0.9) rather than clearing local data.
 
 Android may suspend/revoke browser file access even when the folder contents have not changed. The saved library index stays visible; renewed access can be requested via the utility menu or when opening an uncached track. Recent played linked audio is held in a bounded private browser cache (96 MiB total, 32 MiB per track) where storage permits, without copying the full library. Browser permissions and eviction still apply. Choose persistent permission if the browser offers it; the PWA cannot override the Android permission system.
 
 ## PWA v0.8 — playback and simpler library
 
 Songs and Stats are the only visible pivots; theme and library access sit on the same row. Album/artist browsing, the queue view and online album/lyrics controls are removed. The internal playback sequence and shuffle/repeat remain. The decoder starts before the list is repainted or a recent copy is saved. The next track (including shuffle) is prepared in memory, up to 12 MiB, while the current track plays. Background metadata batches yield to playback. First access to an uncached linked file can still depend on Android's file provider. Duplicate reconciliation compares filesystem handles across overlapping folder roots and compares actual bytes for plausible same-size copies; it retains source files and treats distinct recordings as versions. No duplicate claim is made based on tags alone.
+
+## PWA v0.9 — Now Playing and local queue
+
+Tapping a search result establishes a queue scoped to those results. Shuffle randomizes the remaining queue once; searching afterward does not replace playback. Swipe a song row right (or Shift+Enter on desktop) to put it in the upcoming priority block; multiple additions play in insertion order, ahead of the rest. The queue is shown below the Now Playing controls, persists locally, and autoplay continues only within the queue. No external recommendations or online lyric/cover lookup.
+
+The full-screen player has its own scrolling surface and browser Back returns to Songs. Swiping the mini-player left/right advances/restarts or returns to a previous track without exiting the app. Hold the album art for 2× playback; release returns to the prior rate. Double tap the left/right artwork edge to seek −/+ 10 seconds. Swipe left on the artwork or non-control area to go back.
+
+Search anticipates the first result after a short typing pause. It reads at most one candidate into memory, bounded to 12 MiB, and never prompts for permission in advance. A cold file not yet cached or prepared still depends on Android's storage provider; recent songs and the next queued song retain v0.8's fast path. The library count lives in the settings dialog; duplicate version indicators are hidden without deleting files. The viewport discourages pinch/double-tap zoom (user accessibility overrides may still apply).
+
+MP3 supports embedded lyrical metadata through ID3v2 USLT (plain text) and SYLT (timestamped text). This app does not display lyrics in v0.9. See [ID3v2.4 frames](https://id3.org/id3v2.4.0-frames).

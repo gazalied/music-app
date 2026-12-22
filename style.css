@@ -127,3 +127,44 @@ header{padding-top:0;margin-bottom:14px}
 .row button:first-child:last-child{flex:1;min-width:0;text-align:left}
 .row .versions-btn:last-child{flex:0 0 auto;min-width:24px}
 #player[data-loading="true"] #playing small{opacity:.7}
+
+/* Mobile-first Metro header, no status chatter. Gestures remain within the PWA. */
+html,body{overscroll-behavior-x:none;touch-action:pan-y}
+body{padding-top:calc(9px + env(safe-area-inset-top));user-select:none;-webkit-user-select:none}
+header .brand{margin-top:2px}
+#notice{position:fixed;z-index:12;bottom:calc(108px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);max-width:calc(100% - 34px);width:max-content;background:var(--panel);border:1px solid var(--line);padding:8px 12px;color:var(--ink);margin:0;pointer-events:none}
+#notice:empty{display:none}
+.row{position:relative;overflow:hidden;touch-action:pan-y}
+.row button:first-child{position:relative;z-index:1;background:var(--bg);touch-action:pan-y;transition:transform .14s ease;min-width:0}
+.row .swipe-hint{position:absolute;inset:0;display:flex;align-items:center;padding-left:12px;color:var(--bg);background:var(--accent);font-size:.82rem;font-weight:700}
+#player:not(.expanded){touch-action:pan-y;overscroll-behavior:contain}
+#player.expanded{position:fixed;inset:0;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;gap:15px;padding:calc(10px + env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) calc(22px + env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));touch-action:pan-y}
+#player.expanded .expanded-heading{position:static;flex:none;order:0}
+#player.expanded #playing{margin:0 auto;flex:none;order:1}
+#player.expanded .mini-art{width:min(100%,42dvh);height:auto;max-height:none;flex:none;touch-action:none;position:relative;-webkit-touch-callout:none;user-select:none;cursor:pointer}
+#player.expanded .mini-art img{pointer-events:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+#player.expanded .progress,#player.expanded .controls{flex:none}
+#upNext{order:4;width:min(100%,560px);margin:16px auto 0;flex:none;padding-bottom:15px}
+.queue-heading{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:10px;gap:12px}
+.queue-heading h2{font:300 2.25rem/1 "Segoe UI Light","Segoe UI",Selawik,sans-serif;margin:0;letter-spacing:-.045em}
+.autoplay-label{display:flex;align-items:center;gap:9px;font-size:.85rem;color:var(--muted)}
+.autoplay-label input{appearance:none;width:38px;height:21px;border:1px solid var(--muted);border-radius:16px;background:var(--line);position:relative;margin:0;cursor:pointer}
+.autoplay-label input:before{content:"";position:absolute;width:14px;height:14px;border-radius:50%;top:2px;left:3px;background:var(--muted);transition:transform .15s}
+.autoplay-label input:checked{border-color:var(--accent)}
+.autoplay-label input:checked:before{background:var(--accent);transform:translateX(16px)}
+#queueOrigin{color:var(--muted);margin:10px 0;font-size:.85rem}
+.queue-row{display:flex;align-items:center;gap:11px;border-bottom:1px solid var(--line);padding:9px 0;width:100%;min-height:56px}
+.queue-row b,.queue-row small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.queue-row small{color:var(--muted)}
+.queue-row>span{flex:1;min-width:0}
+.queue-row .row-art{width:40px;height:40px}
+.queue-row.current{color:var(--accent)}
+.queue-row .queued-next{flex:none;font-size:.7rem;color:var(--accent)}
+#gestureBadge{position:fixed;z-index:14;top:calc(45% - 20px);left:50%;transform:translateX(-50%);padding:10px 16px;border-radius:24px;background:#111d;color:#fff;pointer-events:none;font-weight:700}
+html.player-open,html.player-open body{overflow:hidden;overscroll-behavior:none}
+html.player-open body{position:fixed;width:100%}
+@media(max-height:540px){#player.expanded .mini-art{width:min(100%,36dvh)}}
+
+#player.expanded .expanded-heading{position:sticky;top:0;z-index:3;background:var(--bg);margin-top:0}
+#player.expanded #playing{outline-offset:2px}
+#player.expanded .queue-row:focus-visible{outline-offset:-2px}
