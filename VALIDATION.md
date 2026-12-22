@@ -59,3 +59,9 @@ Font provenance: unmodified Selawik Regular, Light, and Bold TTFs and OFL text d
 
 - Chromium 390 × 844 with 80 synthetic numbered Henry Rusli records and two manual-add fixtures. Started track 040, enabled shuffle, verified first 30 upcoming tracks are exactly 025–039 and 041–055 in randomized order. After Next, 040 remains above the new current row.
 - Changed Nearby shuffle from 30 to 10 in Settings; confirmed next ten are nearest unplayed records to the current track in source order. Swiped two manually inserted tracks into Play Next; historical rows remain, manual FIFO precedes automatic tail, and both queue and setting persist after reload. No uncaught page errors.
+
+## v0.12 — pinned Home, visual stats and embedded lyrics
+
+- Chromium 390 × 844 touch viewport with five actual synthetic tagged MP3s and OPFS-backed directory handles. Verified Home/Songs/Artists/Albums/Stats pivots scroll independently from Settings/theme, one song/artist/album pinned to Home, opening a pinned artist lists its three tracks, and pins remain after reload.
+- Played a real MP3 containing long USLT text, opened lyric overlay via artwork icon, scrolled it with CDP touch without scrolling the player, and toggled it closed. Played a second MP3 containing millisecond SYLT; at 12 s the correct line was highlighted. Existing parser fixtures: node tests/tags.mjs and node tests/lyrics.mjs. No network lookup.
+- Seeded synthetic historical listening records including an absent track. Visual top-song art/card and proportional bars rendered; text export was last and contained historical records. Removed a synthetic linked song, reloaded/scanned (five to four tracks), and confirmed its listening statistics and unavailable pin persisted. Removed repetitive settings and stats explanatory text. No uncaught runtime errors.

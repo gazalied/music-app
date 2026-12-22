@@ -20,11 +20,11 @@ The Metro-inspired pivots support swipe/slide transitions and the active album c
 
 The **stats** pivot retains listening segments and playback durations in the device's IndexedDB. Export listening history as a plain-text file containing UTC daily totals, ranked artists/tracks and individual JSON Lines events. Play counts use a simple threshold of 30 seconds or half of a short track; seeking does not count as listening. The last few seconds of a session could be lost if Android kills the browser before the next checkpoint. Statistics are offline and are never uploaded by the app.
 
-For library display, files with exactly matching title, artist and album tags are grouped into one entry instead of duplicate song rows. If byte-identical content was not established, a version picker preserves access to each source file. A–Z sorting preserves literal leading zeros in numbered filenames rather than treating them as equivalent to an ordinary numeric song title.
+For library display, files with exactly matching title, artist and album tags are grouped into one entry instead of duplicate song rows. Distinct source files are retained even if the current library presentation groups identical tags. A–Z sorting preserves literal leading zeros in numbered filenames rather than treating them as equivalent to an ordinary numeric song title.
 
 ## PWA v0.7 — updates and access
 
-HTML now uses explicit versioned stylesheet, script and module URLs; the service worker caches exact release URLs to avoid a new layout running old sorting logic. If the installed app still has an old worker, open [the latest build](https://gazalied.github.io/music-app/?v=0.11) rather than clearing local data.
+HTML now uses explicit versioned stylesheet, script and module URLs; the service worker caches exact release URLs to avoid a new layout running old sorting logic. If the installed app still has an old worker, open [the latest build](https://gazalied.github.io/music-app/?v=0.12) rather than clearing local data.
 
 Android may suspend/revoke browser file access even when the folder contents have not changed. The saved library index stays visible; renewed access can be requested via the utility menu or when opening an uncached track. Recent played linked audio is held in a bounded private browser cache (96 MiB total, 32 MiB per track) where storage permits, without copying the full library. Browser permissions and eviction still apply. Choose persistent permission if the browser offers it; the PWA cannot override the Android permission system.
 
@@ -49,3 +49,11 @@ Horizontal swipes on the mini-player dismiss the playback session, including the
 ## PWA v0.11 — nearby shuffle and queue history
 
 Up Next retains earlier queue entries above the highlighted current song. Very long histories page earlier entries and upcoming songs without losing queue order. Settings (gear icon) now includes Nearby shuffle: the nearest 30 unplayed songs in the original active search/sort list are randomized first; subsequent distance groups follow. Choose 10, 20, 30, 50, 100 or All songs. If fewer songs remain, shuffle all remaining. Explicit Play Next additions stay ahead of automatic songs in FIFO order. Changing the setting reranks only the unplayed automatic tail; past entries, current song, and manual queue are preserved. The preference and playback queue persist locally.
+
+## PWA v0.12 — Home, pins, visual statistics and embedded lyrics
+
+Home, Songs, Artists, Albums and Stats share a horizontally scrollable Metro pivot row while Settings and theme stay fixed. Pin a song, artist or album to Home using its pin icon. Pins persist locally; if a matching recording/group disappears, its pin remains visible as unavailable rather than silently selecting another recording. Artists and albums open grouped song lists. Songs remains the default until Home contains pins.
+
+Stats now use artwork and proportional listening bars, with export at the bottom and no explanatory clutter. Listening records are stored in a separate IndexedDB store and retain their historical metadata; removing/replacing audio files or linking another folder does not remove history. Re-tagged or renamed recordings may appear as separate historical entries if their title/artist/album change. Export a text backup before clearing browser/site data; deleting the local application data can remove the history.
+
+When a track has embedded lyrics, a circular three-line icon appears on its Now Playing artwork. The lyrics scroll independently inside the cover. ID3v2.2/2.3/2.4 USLT plain text and millisecond SYLT lyrics are read locally; timestamped lines highlight as playback proceeds. FLAC LYRICS/UNSYNCEDLYRICS comments also support plain lyrics. Existing indexed tracks are checked when played, with no full-library reindex or external lyrics API. Files without usable lyric tags do not show the icon.
