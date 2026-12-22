@@ -30,3 +30,66 @@
 .folder-sync span{overflow-wrap:anywhere;min-width:0}.folder-sync button{color:var(--accent);min-height:44px;flex:none;padding:0 8px;border:1px solid var(--line)}
 .actions #folder{color:var(--accent)}
 @media(max-width:700px){.actions{flex-wrap:wrap;gap:5px}.actions button{padding-inline:8px}}
+
+/* Keep the mobile layout inside the viewport, including metadata with very long titles. */
+html,body{width:100%;max-width:100%;overflow-x:clip}
+header,main,#content,.row,.grid,.toolbar{min-width:0;width:100%;max-width:100%}
+header,main{max-width:1110px}
+#content{touch-action:pan-y;overflow-x:clip}
+.row button:first-child>span{flex:1;min-width:0;overflow:hidden}
+.row button:last-child{flex:0 0 44px}
+.row b,.row small{width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.search input,.toolbar select{font-size:16px}
+.toolbar select{min-width:0;max-width:42%}
+#player{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+#playing{min-width:0}
+#playing>.playing-copy{flex:1;min-width:0}
+.controls{min-width:0}
+.controls button{flex:0 0 auto;width:44px;height:44px;aspect-ratio:1;line-height:1}
+#toggle{width:44px;height:44px;border-radius:50%;flex:0 0 44px}
+#player.expanded .mini-art{height:auto;width:min(100%,42dvh);aspect-ratio:1;max-height:none;margin-inline:auto}
+#player.expanded #toggle{width:64px;height:64px;flex:0 0 64px}
+#player.expanded .controls button{aspect-ratio:1}
+#player.expanded .playing-copy{flex:none!important}
+#player.expanded .player-extras{display:flex;justify-content:center;gap:10px;order:4}
+.player-extras button{padding:10px 12px;border:1px solid var(--line);min-height:44px;color:var(--accent)}
+#libraryDialog,#lyricsDialog{width:min(430px,calc(100% - 30px));background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:22px;max-height:85dvh;font:inherit}
+#libraryDialog::backdrop,#lyricsDialog::backdrop{background:#0009}
+.dialog-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dialog-head h2{font:300 2rem/1.1 "Segoe UI Light","Segoe UI",Selawik,sans-serif;margin:0}
+.dialog-head button{font-size:28px;width:44px;height:44px;text-align:center}
+.dialog-primary,.dialog-secondary{min-height:44px;padding:10px 12px;width:100%;display:block;border:1px solid var(--line);margin-top:8px}
+.dialog-primary{background:var(--accent);color:var(--bg);font-weight:700}
+.dialog-secondary{color:var(--muted)}
+.dialog-muted{font-size:.83rem;color:var(--muted);line-height:1.45}
+#lyricsContent{white-space:pre-wrap;line-height:1.75;color:var(--muted);max-height:52dvh;overflow:auto;overscroll-behavior:contain}
+.lyric-line{display:block;padding:3px 0;transition:color .15s ease}
+.lyric-line.active{color:var(--accent);font-weight:700}
+.actions{position:absolute;top:5px;right:0}
+.actions button{width:44px;min-height:44px;display:grid;place-items:center;padding:0;font-size:22px;border:0;background:none}
+.folder-sync{margin-top:8px}.folder-sync button{min-height:40px}
+@media(max-width:700px){
+  #player{grid-template-columns:minmax(0,1fr) auto;gap:3px 6px}
+  .controls{gap:2px}.controls button{width:34px;height:34px}
+  #toggle{width:43px;height:43px;flex:0 0 43px}
+  .controls svg{width:20px;height:20px}
+  #player.expanded .controls button{width:46px;height:46px}
+  #player.expanded #toggle{width:62px;height:62px;flex:0 0 62px}
+  .toolbar select{width:105px}
+}
+@media(max-width:350px){.controls{gap:0}.controls button{width:30px;height:30px}#toggle{width:40px;height:40px;flex:0 0 40px}.mini-art{width:29px;height:29px}}
+@media(max-height:540px){#player.expanded .mini-art{width:min(100%,29dvh)}}
+@media(prefers-reduced-motion:no-preference){.tile,.row button,.controls button{transition:transform .12s ease,background .12s ease}.tile:active,.row button:active,.controls button:active{transform:scale(.97)}}
+
+.stats-head h2{font:300 2.3rem/1 "Segoe UI Light","Segoe UI",Selawik,sans-serif;margin:12px 0 17px}
+.stats-filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.stats-filters button,.stats-export{padding:8px 12px;border:1px solid var(--line);min-height:44px}
+.stats-filters button[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}.stats-export{color:var(--accent)}
+.stats-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line);gap:5px;padding:15px 0}.stats-cards div{min-width:0}
+.stats-cards strong{display:block;font-weight:300;font-size:clamp(19px,5vw,28px);overflow-wrap:anywhere;color:var(--accent)}.stats-cards small,.stats-note,.stats-row small{color:var(--muted);font-size:.83rem}
+.stats-section h3{font-weight:300;font-size:1.65rem;margin:22px 0 5px}
+.stats-row{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:9px;align-items:center;border-bottom:1px solid var(--line);padding:9px 0;min-height:48px}
+.stats-row b,.stats-row small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+#player.expanded .player-extras{flex-wrap:wrap;gap:7px}
+#onlineStatus{width:100%;text-align:center;color:var(--muted);font-size:.8rem}
+.stats-section .stats-row.artist{grid-template-columns:minmax(0,1fr) auto}

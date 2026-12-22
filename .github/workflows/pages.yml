@@ -20,10 +20,11 @@ jobs:
           node-version: '22'
       - run: |
           node --check app.mjs
+          node --check online.mjs
           node --check sw.js
           node tests/tags.mjs
           mkdir site
-          cp index.html style.css app.mjs tags.mjs manifest.webmanifest sw.js icon.svg icon-192.png icon-512.png site/
+          cp index.html style.css app.mjs tags.mjs online.mjs manifest.webmanifest sw.js icon.svg icon-192.png icon-512.png site/
           cp -R fonts site/
       - uses: actions/upload-pages-artifact@v3
         with:

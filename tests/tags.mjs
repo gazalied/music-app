@@ -16,3 +16,14 @@ assert.deepEqual([old.title,old.artist,old.album,old.track],['Example','Artist',
 const other=await readTags(new File([Buffer.alloc(1)],'Some Song.flac'));
 assert.deepEqual([other.title,other.artist],['Some Song','Unknown artist']);
 console.log('ID3v2.4 UTF-8 text/track/APIC, ID3v1 fallback, and filename fallback passed.');
+const le=n=>{const x=Buffer.alloc(4);x.writeUInt32LE(n);return x;};
+const be=n=>{const x=Buffer.alloc(4);x.writeUInt32BE(n);return x;};
+const block=(type,bytes,last=false)=>Buffer.concat([Buffer.from([(last?128:0)|type,(bytes.length>>16)&255,(bytes.length>>8)&255,bytes.length&255]),bytes]);
+const comments=['TITLE=Local FLAC','ARTIST=Local Artist','ALBUM=Local Album','TRACKNUMBER=5'];
+const vorbis=Buffer.concat([le(0),le(comments.length),...comments.flatMap(x=>[le(b(x).length),b(x)])]);
+const picture=Buffer.concat([be(3),be(9),b('image/png'),be(0),be(1),be(1),be(24),be(0),be(png.length),png]);
+const flac=await readTags(new File([b('fLaC'),block(4,vorbis),block(6,picture,true)],'local.flac'));
+assert.deepEqual([flac.title,flac.artist,flac.album,flac.track,flac.cover.type],['Local FLAC','Local Artist','Local Album',5,'image/png']);
+const {parseLRC}=await import('../online.mjs');
+assert.deepEqual(parseLRC('[00:03.10][00:05.2]Test\n[ar:Artist]\n[00:01.5]First'),[{time:1.5,text:'First'},{time:3.1,text:'Test'},{time:5.2,text:'Test'}]);
+console.log('FLAC Vorbis comments, picture block and timed lyric parsing passed.');

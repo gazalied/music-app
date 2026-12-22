@@ -4,9 +4,36 @@ const uint=(b,i,n,shift=8)=>{let v=0;for(let j=0;j<n;j++)v=v*(1<<shift)+(b[i+j]|
 const clean=b=>b.filter((n,i)=>!(n===0&&i&&b[i-1]===255));
 function split(b,start,wide){for(let p=start;p<b.length;p+=wide?2:1)if(!b[p]&&(!wide||!b[p+1]))return p+(wide?2:1);return b.length}
 const setText=(m,key,value)=>{if(key&&value)m[key]=value};
+const decodeUtf8=b=>new TextDecoder('utf-8').decode(b).trim();
+function flacComments(bytes,m){
+ const d=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);let p=0;
+ const u=()=>{if(p+4>bytes.length)throw Error('Truncated comment');const n=d.getUint32(p,true);p+=4;return n;};
+ const str=n=>{if(n>bytes.length-p)throw Error('Truncated comment');const value=decodeUtf8(bytes.subarray(p,p+n));p+=n;return value;};
+ str(u());const count=Math.min(u(),10000);
+ for(let i=0;i<count;i++){const v=str(u()),cut=v.indexOf('=');if(cut<0)continue;const key=v.slice(0,cut).toUpperCase(),value=v.slice(cut+1);const k={TITLE:'title',ARTIST:'artist',ALBUM:'album',TRACKNUMBER:'track'}[key];if(k)setText(m,k,k==='track'?parseInt(value,10)||0:value);}
+}
+function flacPicture(bytes,m){
+ const d=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);let p=0;
+ const u=()=>{if(p+4>bytes.length)throw Error('Truncated picture');const n=d.getUint32(p,false);p+=4;return n;};
+ const take=n=>{if(n>bytes.length-p)throw Error('Truncated picture');const b=bytes.subarray(p,p+n);p+=n;return b};
+ const type=u(),mime=decodeUtf8(take(u()));take(u());u();u();u();u();const data=take(u());
+ if(data.length&&data.length<=8*1024*1024&&['image/jpeg','image/png','image/gif','image/webp'].includes(mime)&&(!m.cover||type===3))m.cover=new Blob([data],{type:mime});
+}
+async function readFLAC(file,m){
+ let p=4;
+ for(let i=0;i<100&&p+4<=file.size&&p<24*1024*1024;i++){
+   const h=new Uint8Array(await file.slice(p,p+4).arrayBuffer());if(h.length<4)break;
+   const last=!!(h[0]&128),type=h[0]&127,n=uint(h,1,3);p+=4;if(p+n>file.size)break;
+   if((type===4||type===6)&&n<=12*1024*1024)try{
+     const b=new Uint8Array(await file.slice(p,p+n).arrayBuffer());if(type===4)flacComments(b,m);else flacPicture(b,m);
+   }catch{}
+   p+=n;if(last)break;
+ }
+ return m;
+}
 export async function readTags(file){
  const ext=file.name.split('.').pop().toLowerCase(),m={title:file.name.replace(/\.[^.]+$/,''),artist:'Unknown artist',album:'Unknown album',track:0,cover:null};
- const head=new Uint8Array(await file.slice(0,10).arrayBuffer()),id=ascii(head,0,3),fallback=async()=>{
+ const head=new Uint8Array(await file.slice(0,10).arrayBuffer()),id=ascii(head,0,3);if(ascii(head,0,4)==='fLaC')return readFLAC(file,m);const fallback=async()=>{
   if(file.size<128)return;
   const q=new Uint8Array(await file.slice(-128).arrayBuffer());
   if(ascii(q,0,3)!=='TAG')return;
