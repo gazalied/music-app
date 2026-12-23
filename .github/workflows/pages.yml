@@ -29,6 +29,7 @@ jobs:
           node tests/jump.mjs
           node tests/history.mjs
           node tests/now-playing.mjs
+          node tests/sleep.mjs
           node tests/progress.mjs
           node tests/repeat.mjs
           node tests/v1.mjs

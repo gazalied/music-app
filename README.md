@@ -24,7 +24,9 @@ For library display, only verified byte-identical files or aliases of the same f
 
 ## v1.1 polish
 
-Tapping an upcoming song promotes it to immediately after the actual current track. Skipped entries remain upcoming; a failed file read does not reorder the queue. The metadata menu lives beside the title in Now Playing, and lyrics use a blurred translucent cover overlay with crisp text. Previously played tracks fold by default. Now Playing uses a native sticky transport with a stable height and the cover scrolls naturally out of view; the controls never reparent or reset the scroll position. Tap the compact title to scroll back to the cover. Hold for 2× playback and double-tap either edge to seek ±10 seconds on both covers and lyrics. Vertical panning remains native; the lyrics toggle does not trigger playback gestures.
+Album / track is the initial sort. Settings includes a local sleep timer (5-minute steps to 30 minutes, then 10-minute steps to 120). Its absolute deadline survives reload; playback pauses at expiry and preserves the queue, subject to browser background-execution limits. Cancel or restart at any time.
+
+Tapping an upcoming song promotes it to immediately after the actual current track. Skipped entries remain upcoming; a failed file read does not reorder the queue. The metadata ellipsis opens the editor directly beside the title in Now Playing, and lyrics use a blurred translucent cover overlay with crisp text. Previously played tracks fold by default. Now Playing uses a native sticky transport with a stable height and the cover scrolls naturally out of view; the controls never reparent or reset the scroll position. Tap the compact title to scroll back to the cover. Hold for 2× playback and double-tap either edge to seek ±10 seconds on both covers and lyrics. Vertical panning remains native; the lyrics toggle does not trigger playback gestures.
 
 ## v1.1
 

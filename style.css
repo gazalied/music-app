@@ -349,9 +349,7 @@ html.audio-active .row.active .equalizer i:nth-child(3),html.audio-active .queue
 .song-title-row{position:relative;display:flex;align-items:center;gap:8px;min-width:0;width:100%}
 .song-title-row #current{flex:1;min-width:0}
 #nowEditMenu{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border:0;background:transparent;font-size:1.5rem;color:var(--muted);padding:0}
-#nowEditMenu[hidden],#nowEditActions[hidden],#player:not(.expanded) #nowEditMenu,#player:not(.expanded) #nowEditActions{display:none!important}
-#nowEditActions{position:absolute;right:0;top:100%;z-index:8;background:var(--panel);border:1px solid var(--line);padding:4px;min-width:155px;box-shadow:0 8px 20px #0004}
-#nowEditAction{min-height:44px;white-space:nowrap;width:100%;padding:8px 12px;color:var(--ink);font:400 1rem/1.2 "Segoe UI",Selawik,sans-serif}
+#nowEditMenu[hidden],#player:not(.expanded) #nowEditMenu{display:none!important}
 #player.expanded .mini-art .lyrics-panel{
  background:rgba(8,8,8,.68);
  color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7);
@@ -403,3 +401,14 @@ html.audio-active .row.active .equalizer i:nth-child(3),html.audio-active .queue
 #player.expanded .mini-art .lyrics-panel{overscroll-behavior-y:auto;touch-action:pan-y}
 #player.expanded .mini-art .cover-feedback{z-index:5}
 #player.expanded .mini-art .lyrics-toggle{z-index:6}
+
+/* Windows Phone / Metro timer: an understated picker, flat text actions, and countdown. */
+.sleep-section .dialog-muted{margin:5px 0 3px}
+.sleep-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.sleep-duration{flex:1;min-width:120px}
+.sleep-duration select{width:100%;min-height:48px;padding:5px 10px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:0;font:300 1.3rem/1.2 "Segoe UI Light","Segoe UI",Selawik,sans-serif}
+.sleep-controls button{min-height:48px;padding:0 6px;font:300 1.2rem/1.2 "Segoe UI Light","Segoe UI",Selawik,sans-serif;color:var(--accent)}
+#sleepCancel{color:var(--muted)}
+#sleepStatus{display:block;margin-top:5px;color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:700px){.toolbar select{width:134px}}
