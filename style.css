@@ -326,3 +326,26 @@ html.audio-active .row.active .equalizer i:nth-child(3),html.audio-active .queue
  #player.expanded #queueDock:not([hidden]){transform:translateY(var(--dock-shift,0px));opacity:var(--dock-alpha,1);will-change:transform,opacity}
 }
 .queue-choices{margin:13px 0 4px;border-bottom:0;padding:12px 0 5px}
+
+/* One physical transport control strip; real controls relocate, never duplicate. */
+#player.expanded #queueDock:not([hidden]){opacity:1;transform:none;top:44px;margin:0 auto;position:sticky;z-index:4}
+#player.expanded #queueDock[hidden]{display:none!important}
+#player.expanded #queueDock #toggle{width:40px;height:40px;min-width:40px;min-height:40px;flex:0 0 40px;aspect-ratio:1;padding:6px;border-radius:50%}
+#player.expanded #queueDock #toggle svg{width:21px;height:21px}
+.control-hold,.progress-hold{flex:none;width:100%;pointer-events:none}
+.control-hold{order:3}.progress-hold{order:2}
+.control-hold[hidden],.progress-hold[hidden]{display:none!important}
+@media(max-width:370px){#player.expanded #queueDock #toggle{width:36px;height:36px;min-width:36px;min-height:36px;flex:0 0 36px}}
+@media(prefers-reduced-motion:no-preference){#player.expanded .player-face{transform:scale(var(--face-scale,1));opacity:var(--face-alpha,1)}}
+.queue-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:5px 0 0;padding:5px 0;border:0}
+.queue-choice{border:0;background:transparent;color:var(--muted);font:300 clamp(1rem,5vw,1.45rem)/1.2 "Segoe UI Light","Segoe UI",Selawik,sans-serif;text-transform:lowercase;min-height:44px;text-align:center;white-space:nowrap}
+.queue-choice[aria-pressed=true]{color:var(--accent);background:transparent;border:0}
+.edit-track{flex:0 0 38px;width:38px;min-height:44px;text-align:center;font-size:1.25rem;position:relative;z-index:2;color:var(--muted)}
+.metadata-fields{display:grid;gap:10px}
+.metadata-fields label{display:grid;gap:4px;color:var(--muted);font-size:.85rem}
+.metadata-fields input,.metadata-fields textarea{width:100%;min-height:40px;padding:8px 10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;resize:vertical}
+#metadataDialog{max-height:90dvh;overflow-y:auto}
+#player.expanded .expanded-heading #queueDock:not([hidden]){position:absolute;top:100%;left:0;right:0;margin:0 auto;box-shadow:0 1px 0 var(--line),0 -2px 0 var(--bg);z-index:5}
+#player.expanded #queueDock #dock-track > span{font-size:1rem;letter-spacing:normal;font-weight:400}
+#player.expanded #queueDock #dock-track small{font-size:.75rem}
+#player.expanded #queueDock #dockArt{font-size:1.25rem}

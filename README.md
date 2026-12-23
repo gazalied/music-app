@@ -1,4 +1,4 @@
-# Music v1.0 — local library
+# Music v1.1 — local library
 
 A local-only PWA inspired by Windows Phone 8.1 Xbox Music. It uses installed Segoe UI/Segoe UI Light when present; browsers without that font use the bundled, metrically compatible [Microsoft Selawik](https://github.com/microsoft/Selawik) (SIL OFL 1.1, license in fonts/LICENSE.txt). The app is not affiliated with Microsoft. Audio and the listening library stay local; current playback uses only local metadata and embedded artwork.
 
@@ -22,6 +22,14 @@ The **stats** pivot retains listening segments and playback durations in the dev
 
 For library display, only verified byte-identical files or aliases of the same filesystem entry are grouped. Distinct audio files remain visible even when their metadata matches. A–Z sorting preserves literal leading zeros in numbered filenames rather than treating them as equivalent to an ordinary numeric song title.
 
+## v1.1
+
+- The installed app is named alarms; the internal Music interface is unchanged.
+- A single playback control strip relocates into the compact header, with no duplicated buttons or seek bar.
+- Next uses the latest search/artist/album browse context, Nearby uses the current library order, Nuts randomizes the whole library. Previously played/current/manual tracks stay put.
+- MP3/FLAC metadata and manually supplied plain lyrics can be edited locally. Direct save asks for write permission; download is the fallback. Audio frames are preserved, unsupported tag layouts are rejected, and data never goes to a server.
+- Cached cover/group lookup, debounced search, deferred duplicate audit, parallel database reads and direct file streaming reduce startup and playback work. Performance depends on the browser and storage provider.
+
 ## v1.0
 
 - Four tabs: Songs, Artists, Albums, Stats. Home and pins are retired.
@@ -36,7 +44,7 @@ Run the tests from the repository root: `node tests/tags.mjs`, `node tests/lyric
 
 ### PWA v0.7 — updates and access
 
-HTML now uses explicit versioned stylesheet, script and module URLs; the service worker caches exact release URLs to avoid a new layout running old sorting logic. If the installed app still has an old worker, open [the latest build](https://gazalied.github.io/music-app/?v=1.0) rather than clearing local data.
+HTML now uses explicit versioned stylesheet, script and module URLs; the service worker caches exact release URLs to avoid a new layout running old sorting logic. If the installed app still has an old worker, open [the latest build](https://gazalied.github.io/music-app/?v=1.1) rather than clearing local data.
 
 Android may suspend/revoke browser file access even when the folder contents have not changed. The saved library index stays visible; renewed access can be requested via the utility menu or when opening an uncached track. Recent played linked audio is held in a bounded private browser cache (96 MiB total, 32 MiB per track) where storage permits, without copying the full library. Browser permissions and eviction still apply. Choose persistent permission if the browser offers it; the PWA cannot override the Android permission system.
 
