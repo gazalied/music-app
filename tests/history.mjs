@@ -6,5 +6,8 @@ const c={playerOpened:true,queue:songIds,current:'6',manualNext:[],manualTail:[]
 vm.createContext(c);vm.runInContext(s.slice(s.indexOf('function renderQueue('),s.indexOf('function startQueue(')),c);
 const tracks=()=>box.children.filter(x=>x.dataset.track).map(x=>x.dataset.track).join(',');
 c.renderQueue();assert.equal(tracks(),'6,2,3,4,5,7');const fold=()=>box.children.find(x=>x.cls.includes('history-fold'));assert.equal(fold().attrs['aria-expanded'],'false');assert.match(fold().label,/\(1\)/);fold().handler();assert.equal(tracks(),'1,6,2,3,4,5,7');assert.equal(fold().attrs['aria-expanded'],'true');fold().handler();assert.equal(tracks(),'6,2,3,4,5,7');
-assert.equal(c.queue.join(','),'1,6,2,3,4,5,7');assert.match(css,/#player\.expanded\.compact-active \.player-face\{display:none!important;min-height:0!important/);assert.match(css,/#player\.expanded\.compact-active \.expanded-heading #queueDock:not\(\[hidden\]\)\{position:static/);assert.match(s,/if\(!playerOpened\|\|!face\|\|compactActive\)return/);assert.match(s,/\$\('dock-track'\).onclick=returnToCover/);
-console.log('History is folded on entry; expansion/collapse preserves every queue item. Compact face is removed from layout; return gesture available.');
+assert.equal(c.queue.join(','),'1,6,2,3,4,5,7');
+assert.doesNotMatch(css,/#player\.expanded\.compact-active \.player-face\{display:none/);
+assert.match(css,/#player\.expanded #queueDock:not\(\[hidden\]\)\{display:flex;[^}]*position:sticky;[^}]*height:104px/);
+assert.match(s,/\$\('dock-track'\).onclick=returnToCover/);
+console.log('Played tracks folded; every queue item preserved; transport sticks without removing cover.');

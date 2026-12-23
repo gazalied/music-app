@@ -147,41 +147,29 @@ const icons={
 function setIcon(id,key){const b=$(id);if(b.dataset.icon!==key){b.dataset.icon=key;b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24">'+icons[key]+'</svg>';}}
 for(const id of ['previous','next','shuffle'])setIcon(id,id);setIcon('close-player','close');
 let underlyingScroll=0,playerOpened=false,historyClosing=false,queueArtUrls=[],dockFrame=0;
-function compactMotion(scroll,height){
- const progress=Math.max(0,Math.min(1,(scroll-height*.22)/Math.max(1,height*.68)));
- const ease=progress*progress*(3-2*progress);
- return {scale:1-.105*ease,opacity:1-.52*ease,dockOpacity:Math.min(1,.32+.68*ease),dockShift:12*(1-ease)};
-}
+// The transport is a single native sticky element. Scrolling never moves DOM
+// nodes, changes the cover height, or resets the active scroll position.
 let compactActive=false;
 function setCompact(active){
  if(active===compactActive)return;
- compactActive=active;const player=$('player'),dock=$('queueDock'),controls=$('playerControls'),progress=$('playerProgress');
- if(active){
-  // The same controls relocate; the full face leaves the layout entirely.
-  $('expanded-heading').append(dock);dock.hidden=false;dock.querySelector('.dock-main').append(controls);dock.append(progress);player.classList.add('compact-active');syncDock();
-  player.scrollTop=0;
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&dock.animate){dock.animate([{opacity:0,transform:'translateY(-10px)'},{opacity:1,transform:'translateY(0)'}],{duration:170,easing:'ease-out'});$('upNext').animate([{opacity:.65,transform:'translateY(10px)'},{opacity:1,transform:'translateY(0)'}],{duration:180,easing:'ease-out'});}
- }else{
-  $('controlsHold').before(controls);$('progressHold').before(progress);$('controlsHold').hidden=true;$('progressHold').hidden=true;
-  dock.hidden=true;player.insertBefore(dock,$('upNext'));player.classList.remove('compact-active');player.scrollTop=0;
- }
+ compactActive=active;
+ $('player').classList.toggle('compact-active',active);
 }
-function returnToCover(){setCompact(false);$('player').scrollTop=0;updateCompactMotion();}
+function returnToCover(){
+ const player=$('player');
+ player.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+}
 function updateCompactMotion(){
- dockFrame=0;const player=$('player'),face=player.querySelector('.player-face');if(!playerOpened||!face||compactActive)return;
- const height=face.offsetHeight,scroll=player.scrollTop;
- const motion=compactMotion(scroll,height);
- player.style.setProperty('--face-scale',String(motion.scale));player.style.setProperty('--face-alpha',String(motion.opacity));
- // Hysteresis keeps the real controls from oscillating at the boundary.
- const threshold=Math.max(90,height*.46);if(scroll>threshold)setCompact(true);
+ dockFrame=0;
+ if(!playerOpened)return;
+ const face=$('player').querySelector('.player-face'),heading=$('expanded-heading');
+ // Stable geometry: compact changes only the items inside the fixed-height dock.
+ const distance=face.getBoundingClientRect().bottom-heading.getBoundingClientRect().bottom;
+ setCompact(compactActive?distance<3:distance<=0);
 }
-$('player').addEventListener('scroll',()=>{if(playerOpened&&!dockFrame)dockFrame=requestAnimationFrame(updateCompactMotion);},{passive:true});
-window.addEventListener('resize',()=>{if(playerOpened&&!dockFrame)dockFrame=requestAnimationFrame(updateCompactMotion);});
-let coverReturnTouch=null;
-$('player').addEventListener('touchstart',e=>{if(compactActive&&$('player').scrollTop<=2&&e.touches.length===1&&!e.target.closest('.controls,.progress,.queue-choice,.queue-remove,.history-fold'))coverReturnTouch={x:e.touches[0].clientX,y:e.touches[0].clientY};else coverReturnTouch=null;},{passive:true});
-$('player').addEventListener('touchend',e=>{const start=coverReturnTouch;coverReturnTouch=null;if(!start||!compactActive||$('player').scrollTop>2||!e.changedTouches.length)return;const p=e.changedTouches[0],dy=p.clientY-start.y,dx=p.clientX-start.x;if(dy>55&&dy>Math.abs(dx)*1.5)returnToCover();},{passive:true});
-$('player').addEventListener('touchcancel',()=>{coverReturnTouch=null;},{passive:true});
-$('player').addEventListener('wheel',e=>{if(compactActive&&$('player').scrollTop<=2&&e.deltaY< -8){e.preventDefault();returnToCover();}},{passive:false});
+function requestCompactMotion(){if(playerOpened&&!dockFrame)dockFrame=requestAnimationFrame(updateCompactMotion);}
+$('player').addEventListener('scroll',requestCompactMotion,{passive:true});
+window.addEventListener('resize',requestCompactMotion,{passive:true});
 
 function expandPlayer(open,{fromHistory=false}={}){
  if(open===playerOpened||open&&historyClosing)return;
@@ -199,7 +187,7 @@ function expandPlayer(open,{fromHistory=false}={}){
  $('playing').setAttribute('aria-expanded',String(open));$('playing').setAttribute('role',open?'group':'button');$('playing').tabIndex=open?-1:0;$('playing').setAttribute('aria-label',open?'Now playing':'Open now playing');
  if(!open)setCompact(false);
  updateNowEditMenu();if(open){historyFolded=true;queuePriorShown=30;syncDock();if($('notice').textContent.startsWith('Play next:'))notice('');$('player').scrollTop=0;updateCompactMotion();renderQueue();syncLyricsUI();$('close-player').focus({preventScroll:true});}
- else {if(libraryDirty){libraryDirty=false;render();}if(dockFrame)cancelAnimationFrame(dockFrame);dockFrame=0;for(const k of ['--face-scale','--face-alpha','--dock-alpha','--dock-shift'])$('player').style.removeProperty(k);clearQueueArt();concealLyrics();$('playing').focus({preventScroll:true});}
+ else {if(libraryDirty){libraryDirty=false;render();}if(dockFrame)cancelAnimationFrame(dockFrame);dockFrame=0;clearQueueArt();concealLyrics();$('playing').focus({preventScroll:true});}
  if(!open)animateElement($('player'),[{transform:'translateY(12px)'},{transform:'translateY(0)'}],160);
 }
 window.addEventListener('popstate',e=>{if(historyClosing){historyClosing=false;return;}if(playerOpened&&!e.state?.musicNowPlaying)expandPlayer(false,{fromHistory:true});else if(!playerOpened&&e.state?.musicNowPlaying&&current)expandPlayer(true,{fromHistory:true});});
@@ -384,7 +372,7 @@ async function prepareArtwork(blob,generation){
 let lyricTrack=null,lyricValue=null,lyricOpen=false,lyricActive=-1,lyricsUserAt=0;
 function concealLyrics(){
  lyricOpen=false;lyricActive=-1;const spot=$('playing').firstChild;
- spot.querySelector('.lyrics-panel')?.remove();spot.querySelector('.lyrics-toggle')?.remove();
+ spot.classList.remove('lyrics-open');spot.querySelector('.lyrics-panel')?.remove();spot.querySelector('.lyrics-toggle')?.remove();
 }
 function clearLyrics(){concealLyrics();lyricTrack=null;lyricValue=null;}
 function lyricContent(){
@@ -399,7 +387,7 @@ function lyricContent(){
 function syncLyricsUI(){
  const spot=$('playing').firstChild;
  if(!playerOpened||lyricTrack!==current||!lyricValue||(!lyricValue.plain&&!lyricValue.synced?.length)){
-  spot.querySelector('.lyrics-panel')?.remove();spot.querySelector('.lyrics-toggle')?.remove();return;
+  spot.classList.remove('lyrics-open');spot.querySelector('.lyrics-panel')?.remove();spot.querySelector('.lyrics-toggle')?.remove();return;
  }
  let toggle=spot.querySelector('.lyrics-toggle');
  if(!toggle){
@@ -412,6 +400,7 @@ function syncLyricsUI(){
  let panel=spot.querySelector('.lyrics-panel');
  if(lyricOpen&&!panel){panel=lyricContent();spot.insertBefore(panel,toggle);lyricActive=-1;}
  if(!lyricOpen&&panel)panel.remove();
+ spot.classList.toggle('lyrics-open',lyricOpen);
 }
 function updateSyncedLyrics(){
  if(!lyricOpen||!lyricValue?.synced?.length)return;
@@ -419,7 +408,7 @@ function updateSyncedLyrics(){
  const lines=lyricValue.synced;let i=lines.length-1;while(i>=0&&lines[i].time>audio.currentTime)i--;
  if(i===lyricActive)return;
  panel.querySelector('.lyric-active')?.classList.remove('lyric-active');lyricActive=i;
- const row=i>=0?panel.querySelector('[data-lyric-index="'+i+'"]'):null;if(row){row.classList.add('lyric-active');if(Date.now()-lyricsUserAt>5000)panel.scrollTo({top:Math.max(0,row.offsetTop-panel.clientHeight*.35),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
+ const row=i>=0?panel.querySelector('[data-lyric-index="'+i+'"]'):null;if(row){row.classList.add('lyric-active');if(!coverGesture&&Date.now()-lyricsUserAt>5000)panel.scrollTo({top:Math.max(0,row.offsetTop-panel.clientHeight*.35),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
 }
 function loadCurrentLyrics(song,file,seq){
  clearLyrics();lyricTrack=song.id;
@@ -984,23 +973,24 @@ function releaseCoverGesture(){const g=coverGesture;if(!g)return;clearTimeout(g.
 albumSpot.addEventListener('contextmenu',e=>e.preventDefault());
 albumSpot.addEventListener('dragstart',e=>e.preventDefault());
 albumSpot.addEventListener('pointerdown',e=>{
- if(!playerOpened||e.button!==0||e.target.closest('.lyrics-panel,.lyrics-toggle'))return;
- releaseCoverGesture();const g={id:e.pointerId,x:e.clientX,y:e.clientY,rate:audio.playbackRate,held:false,moved:false};coverGesture=g;
- albumSpot.setPointerCapture?.(e.pointerId);
+ if(!playerOpened||e.button!==0||e.target.closest('.lyrics-toggle'))return;
+ releaseCoverGesture();const g={id:e.pointerId,x:e.clientX,y:e.clientY,rate:audio.playbackRate,held:false,moved:false,lyrics:!!e.target.closest('.lyrics-panel')};coverGesture=g;
+ if(e.pointerType==='mouse')albumSpot.setPointerCapture?.(e.pointerId);
  g.timer=setTimeout(()=>{if(coverGesture===g&&!g.moved&&!audio.paused){g.held=true;lastEdgeTap=null;audio.playbackRate=2;showGesture('2×',100000);}},450);
 });
-albumSpot.addEventListener('pointermove',e=>{const g=coverGesture;if(!g||g.id!==e.pointerId)return;if(Math.hypot(e.clientX-g.x,e.clientY-g.y)>15){g.moved=true;clearTimeout(g.timer);if(g.held){audio.playbackRate=g.rate;g.held=false;hideGesture();}}});
+albumSpot.addEventListener('pointermove',e=>{const g=coverGesture;if(!g||g.id!==e.pointerId)return;if(Math.hypot(e.clientX-g.x,e.clientY-g.y)>15){g.moved=true;lastEdgeTap=null;clearTimeout(g.timer);if(g.held){audio.playbackRate=g.rate;g.held=false;hideGesture();}}});
 albumSpot.addEventListener('pointerup',e=>{
  const g=coverGesture;if(!g||g.id!==e.pointerId)return;
  const dx=e.clientX-g.x,dy=e.clientY-g.y;
- if(g.moved&&dx<-60&&dxEnough(dx,dy)){releaseCoverGesture();expandPlayer(false);return;}
+ if(g.moved&&!g.lyrics&&dx<-60&&dxEnough(dx,dy)){releaseCoverGesture();expandPlayer(false);return;}
  if(!g.held&&!g.moved){const rect=albumSpot.getBoundingClientRect(),x=(e.clientX-rect.left)/rect.width,edge=x<.34?'left':x>.66?'right':null;
   if(edge&&lastEdgeTap?.edge===edge&&Date.now()-lastEdgeTap.time<360){const delta=edge==='left'?-10:10;if(Number.isFinite(audio.duration)){audio.currentTime=Math.max(0,Math.min(audio.duration,audio.currentTime+delta));showGesture(delta>0?'+10 s':'−10 s');}lastEdgeTap=null;}
   else lastEdgeTap=edge?{edge,time:Date.now()}:null;
  }
  releaseCoverGesture();
 });
-albumSpot.addEventListener('pointercancel',releaseCoverGesture);albumSpot.addEventListener('lostpointercapture',releaseCoverGesture);
+albumSpot.addEventListener('pointercancel',()=>{lastEdgeTap=null;releaseCoverGesture();});albumSpot.addEventListener('lostpointercapture',releaseCoverGesture);
+ albumSpot.addEventListener('scroll',()=>{lastEdgeTap=null;releaseCoverGesture();},{capture:true,passive:true});
 window.addEventListener('blur',releaseCoverGesture);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseCoverGesture();});
 $('search').oninput=e=>{selection.query=e.target.value;clearTimeout(searchRenderTimer);searchRenderTimer=setTimeout(()=>{render();prepareSearch();},100);};$('sort').onchange=e=>{selection.sort=e.target.value;render();};
@@ -1108,4 +1098,4 @@ async function upgradeLocalFlac(){
   const good=batch.filter(Boolean);if(good.length){await writeBatch(good);const map=new Map(good.map(s=>[s.id,s]));replaceSongs(songs.map(s=>map.get(s.id)||s));render();if(map.has(current))setSession(byId(current));}
  }
 }
-if(linkedFolders.length)setTimeout(()=>void syncFolders({force:true}),songs.length?1100:0);else if(!localStorage.getItem('music-library-prompted')){localStorage.setItem('music-library-prompted','1');libraryDialog.showModal();}if(db&&!linkedFolders.length)void upgradeLocalFlac().catch(()=>{});if('serviceWorker'in navigator){const previousController=navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!previousController)return;if(audio.paused&&!folderSyncBusy&&!metadataBusy)location.reload();else notice('New version ready. Reload when you finish listening.');},{once:true});navigator.serviceWorker.register('./sw.js?v=1.1-r3',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});}
+if(linkedFolders.length)setTimeout(()=>void syncFolders({force:true}),songs.length?1100:0);else if(!localStorage.getItem('music-library-prompted')){localStorage.setItem('music-library-prompted','1');libraryDialog.showModal();}if(db&&!linkedFolders.length)void upgradeLocalFlac().catch(()=>{});if('serviceWorker'in navigator){const previousController=navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!previousController)return;if(audio.paused&&!folderSyncBusy&&!metadataBusy)location.reload();else notice('New version ready. Reload when you finish listening.');},{once:true});navigator.serviceWorker.register('./sw.js?v=1.1-r4',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});}

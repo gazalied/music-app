@@ -1,0 +1,27 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+const src=fs.readFileSync('app.mjs','utf8'),css=fs.readFileSync('style.css','utf8'),html=fs.readFileSync('index.html','utf8');
+let faceBottom=400,headBottom=44,compact=false,scrollCalls=[],scheduled=0;
+const face={getBoundingClientRect:()=>({bottom:faceBottom})},heading={getBoundingClientRect:()=>({bottom:headBottom})};
+const player={scrollTop:220,classList:{toggle:(cls,v)=>{assert.equal(cls,'compact-active');compact=v}},querySelector:()=>face,addEventListener(){},scrollTo(opts){scrollCalls.push(opts)}};
+const m={playerOpened:true,dockFrame:0,$:id=>id==='player'?player:heading,requestAnimationFrame:()=>++scheduled,matchMedia:()=>({matches:false}),window:{addEventListener(){}}};
+vm.createContext(m);vm.runInContext(src.slice(src.indexOf('let compactActive='),src.indexOf('function expandPlayer(')),m);
+m.updateCompactMotion();assert(!compact);faceBottom=44;m.updateCompactMotion();assert(compact);assert.equal(player.scrollTop,220);assert.equal(scrollCalls.length,0);
+faceBottom=46;m.updateCompactMotion();assert(compact);faceBottom=48;m.updateCompactMotion();assert(!compact);assert.equal(player.scrollTop,220);assert.equal(scrollCalls.length,0);m.returnToCover();assert.equal(scrollCalls[0].top,0);assert.equal(scrollCalls[0].behavior,'smooth');
+assert.doesNotMatch(src.slice(src.indexOf('let compactActive='),src.indexOf('function expandPlayer(')),/append\(|insertBefore\(|scrollTop\s*=/);
+assert.equal((html.match(/id="toggle"/g)||[]).length,1);assert.equal((html.match(/id="seek"/g)||[]).length,1);
+const handlers={},globalHandlers={},timers=new Map();let now=1000,id=0,feedback=[];
+const spot={addEventListener:(k,v)=>handlers[k]=v,querySelector:()=>null,setPointerCapture(){},getBoundingClientRect:()=>({left:0,width:300}),append:box=>feedback.push(box)};
+function makeNode(){return{append(){},setAttribute(){}}}
+const c={playerOpened:true,$:()=>({firstChild:spot}),audio:{paused:false,duration:100,currentTime:30,playbackRate:1},create:makeNode,document:{createElementNS:makeNode,addEventListener(){}},window:{addEventListener:(k,v)=>globalHandlers[k]=v},Date:{now:()=>now},setTimeout:(fn,ms)=>{timers.set(++id,{fn,ms});return id},clearTimeout:k=>timers.delete(k),dxEnough:()=>true,expandPlayer:()=>{throw Error('lyrics must not close player on swiping')}};
+vm.createContext(c);vm.runInContext(src.slice(src.indexOf("const albumSpot=$('playing')"),src.indexOf("$('search').oninput")),c);
+const event=(x,y=30,selector='.lyrics-panel')=>({button:0,pointerId:1,pointerType:'touch',clientX:x,clientY:y,target:{closest:s=>s.split(',').includes(selector)?{}:null}});
+const tap=(x,selector)=>{const e=event(x,30,selector);handlers.pointerdown(e);handlers.pointerup(e);now+=150;};
+tap(270);tap(270);assert.equal(c.audio.currentTime,40);tap(20);tap(20);assert.equal(c.audio.currentTime,30);assert.equal(feedback.length,2);
+handlers.pointerdown(event(150));[...timers.values()].find(t=>t.ms===450).fn();assert.equal(c.audio.playbackRate,2);handlers.pointerup(event(150));assert.equal(c.audio.playbackRate,1);
+handlers.pointerdown(event(150));handlers.pointermove(event(150,90));assert.equal([...timers.values()].filter(t=>t.ms===450).length,0);handlers.pointercancel();assert.equal(c.audio.playbackRate,1);
+handlers.pointerdown(event(150));[...timers.values()].find(t=>t.ms===450).fn();handlers.pointercancel();assert.equal(c.audio.playbackRate,1);
+handlers.pointerdown(event(150,30,'.lyrics-toggle'));assert.equal([...timers.values()].filter(t=>t.ms===450).length,0);
+assert.match(css,/\.mini-art \.cover-feedback\{z-index:5\}/);assert.match(css,/\.mini-art \.lyrics-toggle\{z-index:6\}/);
+console.log('Native sticky transition, unchanged scroll position, one control strip, lyric-mode double taps and 2× hold, drag/cancel and toggle isolation passed.');

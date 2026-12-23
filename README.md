@@ -24,12 +24,12 @@ For library display, only verified byte-identical files or aliases of the same f
 
 ## v1.1 polish
 
-Tapping an upcoming song promotes it to immediately after the actual current track. Skipped entries remain upcoming; a failed file read does not reorder the queue. The metadata menu lives beside the title in Now Playing, and lyrics use a blurred translucent cover overlay with crisp text. Previously played tracks fold by default; the compact player removes the full cover layout so Up Next begins directly beneath the controls.
+Tapping an upcoming song promotes it to immediately after the actual current track. Skipped entries remain upcoming; a failed file read does not reorder the queue. The metadata menu lives beside the title in Now Playing, and lyrics use a blurred translucent cover overlay with crisp text. Previously played tracks fold by default. Now Playing uses a native sticky transport with a stable height and the cover scrolls naturally out of view; the controls never reparent or reset the scroll position. Tap the compact title to scroll back to the cover. Hold for 2× playback and double-tap either edge to seek ±10 seconds on both covers and lyrics. Vertical panning remains native; the lyrics toggle does not trigger playback gestures.
 
 ## v1.1
 
 - The installed app is named alarms; the internal Music interface is unchanged.
-- A single playback control strip relocates into the compact header, with no duplicated buttons or seek bar.
+- A single naturally sticky playback control strip compacts below the header, with no duplicated buttons or seek bar.
 - Next uses the latest search/artist/album browse context, Nearby uses the current library order, Nuts randomizes the whole library. Previously played/current/manual tracks stay put.
 - MP3/FLAC metadata and manually supplied plain lyrics can be edited locally. Direct save asks for write permission; download is the fallback. Audio frames are preserved, unsupported tag layouts are rejected, and data never goes to a server.
 - Cached cover/group lookup, debounced search, deferred duplicate audit, parallel database reads and direct file streaming reduce startup and playback work. Performance depends on the browser and storage provider.

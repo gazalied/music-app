@@ -320,11 +320,6 @@ html.audio-active .row.active .equalizer i:nth-child(3),html.audio-active .queue
  #player.expanded #queueDock .controls button{width:29px;height:29px;min-width:29px;min-height:29px;flex:0 0 29px}
  #player.expanded #queueDock #dock-toggle{width:36px;height:36px;min-width:36px;min-height:36px;flex:0 0 36px}
 }
-/* Scroll-linked scale/crossfade. The queue's geometry is stable in both directions. */
-@media(prefers-reduced-motion:no-preference){
- #player.expanded .player-face{transform:scale(var(--face-scale,1));transform-origin:center 16%;opacity:var(--face-alpha,1);will-change:transform,opacity}
- #player.expanded #queueDock:not([hidden]){transform:translateY(var(--dock-shift,0px));opacity:var(--dock-alpha,1);will-change:transform,opacity}
-}
 .queue-choices{margin:13px 0 4px;border-bottom:0;padding:12px 0 5px}
 
 /* One physical transport control strip; real controls relocate, never duplicate. */
@@ -336,7 +331,7 @@ html.audio-active .row.active .equalizer i:nth-child(3),html.audio-active .queue
 .control-hold{order:3}.progress-hold{order:2}
 .control-hold[hidden],.progress-hold[hidden]{display:none!important}
 @media(max-width:370px){#player.expanded #queueDock #toggle{width:36px;height:36px;min-width:36px;min-height:36px;flex:0 0 36px}}
-@media(prefers-reduced-motion:no-preference){#player.expanded .player-face{transform:scale(var(--face-scale,1));opacity:var(--face-alpha,1)}}
+
 .queue-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:5px 0 0;padding:5px 0;border:0}
 .queue-choice{border:0;background:transparent;color:var(--muted);font:300 clamp(1rem,5vw,1.45rem)/1.2 "Segoe UI Light","Segoe UI",Selawik,sans-serif;text-transform:lowercase;min-height:44px;text-align:center;white-space:nowrap}
 .queue-choice[aria-pressed=true]{color:var(--accent);background:transparent;border:0}
@@ -358,20 +353,53 @@ html.audio-active .row.active .equalizer i:nth-child(3),html.audio-active .queue
 #nowEditActions{position:absolute;right:0;top:100%;z-index:8;background:var(--panel);border:1px solid var(--line);padding:4px;min-width:155px;box-shadow:0 8px 20px #0004}
 #nowEditAction{min-height:44px;white-space:nowrap;width:100%;padding:8px 12px;color:var(--ink);font:400 1rem/1.2 "Segoe UI",Selawik,sans-serif}
 #player.expanded .mini-art .lyrics-panel{
- background:rgba(8,8,8,.63);-webkit-backdrop-filter:blur(12px) saturate(1.15);backdrop-filter:blur(12px) saturate(1.15);
+ background:rgba(8,8,8,.68);
  color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7);
 }
 #player.expanded .lyrics-panel .lyric-line{color:#eee}
 #player.expanded .lyrics-panel .lyric-active{color:#fff}
-@supports not ((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))){
- #player.expanded .mini-art .lyrics-panel{background:rgba(8,8,8,.82)}
-}
 
-/* Compact is an actual layout state, not an invisible full-height cover. */
-#player.expanded.compact-active .player-face{display:none!important;min-height:0!important;height:0;padding:0;margin:0}
-#player.expanded.compact-active .expanded-heading{display:flex;flex-wrap:wrap;align-content:flex-start;gap:0;position:sticky;top:0;background:var(--bg);z-index:5}
-#player.expanded.compact-active .expanded-heading #queueDock:not([hidden]){position:static;flex:0 0 100%;width:100%;max-width:560px;margin:0 auto;padding:5px 0 8px;box-shadow:none;transform:none;opacity:1}
-#player.expanded.compact-active #upNext{margin:9px auto 0;padding-top:0}
-#player.expanded.compact-active #queueDock #toggle{border-radius:50%!important;aspect-ratio:1;flex-shrink:0}
+
 .history-fold{min-height:42px;padding:8px 0;text-align:left;color:var(--muted);border-bottom:1px solid var(--line);font:300 1.05rem/1.2 "Segoe UI Light","Segoe UI",Selawik,sans-serif}
 .history-fold[aria-expanded=true]{color:var(--accent)}
+
+
+/* Native scrolling: fixed-height, single transport in the normal scroll flow.
+   It sticks below the heading without reparenting or changing scroll geometry. */
+#player:not(.expanded) #queueDock,#player:not(.expanded) #queueDock .dock-main{display:contents}
+#player:not(.expanded) #dock-track{display:none}
+#player.expanded{overflow-anchor:none;scroll-padding-top:150px}
+#player.expanded .expanded-heading{position:sticky;top:0;z-index:6;flex:0 0 44px;height:44px;min-height:44px;box-shadow:0 -30px 0 var(--bg)}
+#player.expanded .player-face{min-height:max(0px,calc(100dvh - 180px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));padding:8px 0 12px;justify-content:center;flex:none}
+#player.expanded .player-face .mini-art{width:min(100%,46dvh);touch-action:pan-y}
+#player.expanded #queueDock:not([hidden]){display:flex;flex-direction:column;justify-content:center;position:sticky;top:44px;z-index:5;order:3;width:100%;max-width:560px;height:104px;min-height:104px;flex:0 0 104px;padding:0 0 5px;margin:0 auto;box-shadow:none;background:var(--bg);transform:none;opacity:1}
+#player.expanded #queueDock .dock-main{height:66px;min-height:66px;flex:0 0 66px;justify-content:center}
+#player.expanded #queueDock #dock-track{display:none}
+#player.expanded #queueDock .controls{width:min(100%,420px);flex:0 1 420px;gap:8px;justify-content:space-between}
+#player.expanded #queueDock .controls button{width:46px;height:46px;min-width:46px;min-height:46px;flex:0 0 46px;padding:4px}
+#player.expanded #queueDock #toggle{width:62px;height:62px;min-width:62px;min-height:62px;flex:0 0 62px;border-radius:50%}
+#player.expanded #queueDock #toggle svg{width:30px;height:30px}
+#player.expanded #queueDock .progress{width:min(100%,420px);margin:5px auto 0;order:2;flex:none}
+#player.expanded.compact-active #queueDock{box-shadow:0 1px 0 var(--line)}
+#player.expanded.compact-active #queueDock #dock-track{display:flex;flex:1;min-width:0;align-items:center}
+#player.expanded.compact-active #queueDock .dock-main{justify-content:space-between}
+#player.expanded.compact-active #queueDock .controls{flex:none;width:auto;gap:0;justify-content:flex-end}
+#player.expanded.compact-active #queueDock .controls button{width:34px;height:34px;min-width:34px;min-height:34px;flex:0 0 34px;padding:4px}
+#player.expanded.compact-active #queueDock #toggle{width:40px;height:40px;min-width:40px;min-height:40px;flex:0 0 40px;border-radius:50%}
+#player.expanded.compact-active #queueDock #toggle svg{width:21px;height:21px}
+#player.expanded.compact-active #queueDock .progress{width:100%}
+#player.expanded #upNext{margin:9px auto 0;min-height:max(0px,calc(100dvh - 178px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
+@media(max-width:370px){
+ #player.expanded.compact-active #queueDock .controls button{width:29px;height:29px;min-width:29px;min-height:29px;flex:0 0 29px}
+ #player.expanded.compact-active #queueDock #toggle{width:36px;height:36px;min-width:36px;min-height:36px;flex:0 0 36px}
+}
+@media(max-height:540px){#player.expanded .player-face .mini-art{width:min(100%,33dvh)}}
+@media(prefers-reduced-motion:no-preference){
+ #player.expanded.compact-active #dock-track{animation:dock-title-in .16s ease-out both}
+ @keyframes dock-title-in{from{opacity:0;transform:translateX(-5px)}to{opacity:1;transform:translateX(0)}}
+}
+/* Blur the stationary artwork, not everything behind a scrolling translucent panel. */
+#player.expanded .mini-art.lyrics-open>img{filter:blur(12px) saturate(1.15);transform:scale(1.08)}
+#player.expanded .mini-art .lyrics-panel{overscroll-behavior-y:auto;touch-action:pan-y}
+#player.expanded .mini-art .cover-feedback{z-index:5}
+#player.expanded .mini-art .lyrics-toggle{z-index:6}
