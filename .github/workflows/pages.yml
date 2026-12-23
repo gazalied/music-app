@@ -22,9 +22,15 @@ jobs:
           node --check app.mjs
           node --check online.mjs
           node --check sw.js
+          node --check tag-write.mjs
           node tests/tags.mjs
+          node tests/tag-write.mjs
+          node tests/queue.mjs
+          node tests/progress.mjs
+          node tests/repeat.mjs
+          node tests/v1.mjs
           mkdir site
-          cp index.html style.css app.mjs tags.mjs online.mjs manifest.webmanifest sw.js icon.svg icon-192.png icon-512.png site/
+          cp index.html style.css app.mjs tags.mjs tag-write.mjs online.mjs manifest.webmanifest sw.js icon.svg icon-192.png icon-512.png site/
           cp -R fonts site/
       - uses: actions/upload-pages-artifact@v3
         with:
