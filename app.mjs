@@ -230,7 +230,7 @@ function renderQueue(){
   }
   lastGroup=group;
   const wrap=create('div',null,'queue-gesture-row');wrap.dataset.track=id;
-  const row=button(null,()=>{if(Date.now()>rowClickBlockedUntil&&id!==current)void play(id);},'queue-row'+(id===current?' current':group==='past'?' past':''));
+  const row=button(null,()=>{if(Date.now()>rowClickBlockedUntil&&id!==current)void play(id,{jumpAhead:true});},'queue-row'+(id===current?' current':group==='past'?' past':''));
   const copy=create('span');copy.append(create('b',song.title),create('small',song.artist));
   row.append(queueArt(song),copy);row.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.shiftKey){e.preventDefault();addPlayNext(id);}else if(e.key==='Enter'&&e.altKey){e.preventDefault();addToQueue(id);}});
   if(id===current){row.setAttribute('aria-current','true');row.append(equalizer());}
@@ -463,7 +463,12 @@ function markPlaying(){
  for(const row of $('content').querySelectorAll('.row'))row.classList.toggle('active',row.dataset.track===current||row.playableIds?.has(current));
  renderPlayer();renderQueue();
 }
-async function play(id,{resume=false,time=0}={}){
+function promoteUpcoming(order,playing,selected){
+ const at=order.indexOf(playing),target=order.indexOf(selected);
+ if(at<0||target<=at+1)return order;
+ const next=order.slice();next.splice(target,1);next.splice(at+1,0,selected);return next;
+}
+async function play(id,{resume=false,time=0,jumpAhead=false}={}){
  const s=byId(id);if(!s)return;const seq=++epoch;let file,usedCache=false;
  clearTimeout(prefetchTimer);prioritizePlayback();pendingTrack=id;
  $('player').dataset.loading='true';renderPlayer();
@@ -478,6 +483,7 @@ async function play(id,{resume=false,time=0}={}){
    notice('Chrome needs renewed folder access for this uncached track.');$('folderStatus').textContent='Folder access needed';$('folderSync').hidden=false;$('folderRefresh').hidden=false;$('folderRefresh').textContent='Reconnect';return;
  }
  if(seq!==epoch)return;pendingTrack=null;delete $('player').dataset.loading;
+ if(jumpAhead)queue=promoteUpcoming(queue,current,id);
  finishListening('track changed');releaseCoverGesture();clearLyrics();playInstance=crypto.randomUUID();current=id;manualNext=manualNext.filter(x=>x!==id);manualTail=manualTail.filter(x=>x!==id);
  const previousUrl=playbackUrl;playbackUrl=URL.createObjectURL(file);
  audio.src=playbackUrl;if(previousUrl)URL.revokeObjectURL(previousUrl);
@@ -1080,4 +1086,4 @@ async function upgradeLocalFlac(){
   const good=batch.filter(Boolean);if(good.length){await writeBatch(good);const map=new Map(good.map(s=>[s.id,s]));replaceSongs(songs.map(s=>map.get(s.id)||s));render();if(map.has(current))setSession(byId(current));}
  }
 }
-if(linkedFolders.length)setTimeout(()=>void syncFolders({force:true}),songs.length?1100:0);else if(!localStorage.getItem('music-library-prompted')){localStorage.setItem('music-library-prompted','1');libraryDialog.showModal();}if(db&&!linkedFolders.length)void upgradeLocalFlac().catch(()=>{});if('serviceWorker'in navigator){const previousController=navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!previousController)return;if(audio.paused&&!folderSyncBusy&&!metadataBusy)location.reload();else notice('New version ready. Reload when you finish listening.');},{once:true});navigator.serviceWorker.register('./sw.js?v=1.1',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});}
+if(linkedFolders.length)setTimeout(()=>void syncFolders({force:true}),songs.length?1100:0);else if(!localStorage.getItem('music-library-prompted')){localStorage.setItem('music-library-prompted','1');libraryDialog.showModal();}if(db&&!linkedFolders.length)void upgradeLocalFlac().catch(()=>{});if('serviceWorker'in navigator){const previousController=navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!previousController)return;if(audio.paused&&!folderSyncBusy&&!metadataBusy)location.reload();else notice('New version ready. Reload when you finish listening.');},{once:true});navigator.serviceWorker.register('./sw.js?v=1.1.1',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});}

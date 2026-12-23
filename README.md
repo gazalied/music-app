@@ -1,4 +1,4 @@
-# Music v1.1 — local library
+# Music v1.1.1 — local library
 
 A local-only PWA inspired by Windows Phone 8.1 Xbox Music. It uses installed Segoe UI/Segoe UI Light when present; browsers without that font use the bundled, metrically compatible [Microsoft Selawik](https://github.com/microsoft/Selawik) (SIL OFL 1.1, license in fonts/LICENSE.txt). The app is not affiliated with Microsoft. Audio and the listening library stay local; current playback uses only local metadata and embedded artwork.
 
@@ -21,6 +21,10 @@ The Metro-inspired pivots support swipe/slide transitions and the active album c
 The **stats** pivot retains listening segments and playback durations in the device's IndexedDB. Export listening history as a plain-text file containing UTC daily totals, ranked artists/tracks and individual JSON Lines events. Play counts use a simple threshold of 30 seconds or half of a short track; seeking does not count as listening. The last few seconds of a session could be lost if Android kills the browser before the next checkpoint. Statistics are offline and are never uploaded by the app.
 
 For library display, only verified byte-identical files or aliases of the same filesystem entry are grouped. Distinct audio files remain visible even when their metadata matches. A–Z sorting preserves literal leading zeros in numbered filenames rather than treating them as equivalent to an ordinary numeric song title.
+
+## v1.1.1
+
+Tapping an upcoming song promotes it to immediately after the actual current track. Skipped entries remain upcoming; a failed file read does not reorder the queue.
 
 ## v1.1
 
