@@ -27,6 +27,7 @@ jobs:
           node tests/tag-write.mjs
           node tests/queue.mjs
           node tests/jump.mjs
+          node tests/history.mjs
           node tests/progress.mjs
           node tests/repeat.mjs
           node tests/v1.mjs

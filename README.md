@@ -24,7 +24,7 @@ For library display, only verified byte-identical files or aliases of the same f
 
 ## v1.1 polish
 
-Tapping an upcoming song promotes it to immediately after the actual current track. Skipped entries remain upcoming; a failed file read does not reorder the queue. The metadata menu lives beside the title in Now Playing, and lyrics use a blurred translucent cover overlay with crisp text.
+Tapping an upcoming song promotes it to immediately after the actual current track. Skipped entries remain upcoming; a failed file read does not reorder the queue. The metadata menu lives beside the title in Now Playing, and lyrics use a blurred translucent cover overlay with crisp text. Previously played tracks fold by default; the compact player removes the full cover layout so Up Next begins directly beneath the controls.
 
 ## v1.1
 
