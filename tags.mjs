@@ -32,11 +32,65 @@ function lyricFrame(q,synchronized){
  }
  return synced.length?synced.sort((a,b)=>a.time-b.time):null;
 }
+// The companion field retains exact source timing, including word boundaries and
+// end timestamps which standard SYLT cannot represent. It is strictly bounded
+// and only interpreted under the app-specific field name.
+export const TIMED_LYRICS_KEY='MUSIC_SYNCED_LYRICS_V1';
+const MAX_LYRIC_BYTES=512*1024,MAX_LYRIC_TIME=4294967.295;
+const lyricEncoder=new TextEncoder();
+export function normalizeSyncedLyrics(value){
+ const fail=()=>{throw Error('Invalid or oversized timed lyrics');};
+ if(!value||typeof value!=='object'||!Array.isArray(value.synced)||!value.synced.length||value.synced.length>10000)fail();
+ let units=0;
+ const txt=t=>{if(typeof t!=='string'||t.includes('\0')||(units+=t.length)>2*MAX_LYRIC_BYTES)fail();return t};
+ const stamp=t=>{if(typeof t!=='number'||!Number.isFinite(t)||t<0||t>MAX_LYRIC_TIME)fail();return t;};
+ let last=0,count=0;
+ const synced=value.synced.map(row=>{
+  if(!row||typeof row!=='object')fail();
+  const time=stamp(row.time),t=txt(row.text);if(time<last||!t.trim())fail();last=time;
+  const r={time,text:t};
+  if(row.end!==undefined){r.end=row.end===null?null:stamp(row.end);if(r.end!==null&&r.end<time)fail();}
+  if(row.words!==undefined){
+   if(!Array.isArray(row.words)||row.words.length>10000||(count+=row.words.length)>60000)fail();
+   let prior=0;r.words=row.words.map(w=>{
+    if(!w||typeof w!=='object')fail();
+    const at=w.time===null?null:stamp(w.time);if(at!==null){if(at<prior)fail();prior=at;}
+    const x={time:at,text:txt(w.text)};
+    if(w.end!==undefined){x.end=w.end===null?null:stamp(w.end);if(x.end!==null&&at!==null&&x.end<at)fail();}
+    return x;
+   });
+  }
+  return r;
+ });
+ const given=value.plain===undefined?'':txt(value.plain).replace(/\r\n?/g,'\n').trim();
+ const plain=given||synced.map(r=>r.text).join('\n').trim();
+ if(lyricEncoder.encode(plain).length>MAX_LYRIC_BYTES||lyricEncoder.encode(JSON.stringify({synced})).length>MAX_LYRIC_BYTES)fail();
+ return {plain,synced};
+}
+export function readUserTextFrame(q){
+ if(!q.length||q[0]>3)return null;
+ const enc=q[0],wide=enc===1||enc===2;
+ let end=-1;for(let p=1;p+(wide?1:0)<q.length;p+=wide?2:1)if(!q[p]&&(!wide||!q[p+1])){end=p;break;}
+ if(end<0)return null;
+ const be=enc===2||enc===1&&q[1]===254&&q[2]===255;
+ const read=(a,b)=>{
+  const little=enc===1&&q[a]===255&&q[a+1]===254;
+  const big=enc===1&&q[a]===254&&q[a+1]===255;
+  const charset=wide?(big||be&&!little?'utf-16be':'utf-16le'):enc===3?'utf-8':'windows-1252';
+  return new TextDecoder(charset).decode(q.subarray(a,b)).replace(/^\ufeff/,'');
+ };
+ return {description:read(1,end),value:read(end+(wide?2:1),q.length)};
+}
+function structuredTiming(value){
+ if(typeof value!=='string'||value.length>MAX_LYRIC_BYTES)return null;
+ try{return normalizeSyncedLyrics(JSON.parse(value)).synced;}catch{return null;}
+}
 function keepLyrics(m,type,value){
  if(!value)return;
  m.lyrics??={plain:'',synced:[]};
  if(type==='plain'&&!m.lyrics.plain)m.lyrics.plain=value;
  if(type==='synced'&&!m.lyrics.synced.length)m.lyrics.synced=value;
+ if(type==='structured')m.lyrics.synced=value;
 }
 const setText=(m,key,value)=>{if(key&&value)m[key]=value};
 const decodeUtf8=b=>new TextDecoder('utf-8').decode(b).trim();
@@ -45,7 +99,7 @@ function flacComments(bytes,m){
  const u=()=>{if(p+4>bytes.length)throw Error('Truncated comment');const n=d.getUint32(p,true);p+=4;return n;};
  const str=n=>{if(n>bytes.length-p)throw Error('Truncated comment');const value=decodeUtf8(bytes.subarray(p,p+n));p+=n;return value;};
  str(u());const count=Math.min(u(),10000);
- for(let i=0;i<count;i++){const v=str(u()),cut=v.indexOf('=');if(cut<0)continue;const key=v.slice(0,cut).toUpperCase(),value=v.slice(cut+1);const k={TITLE:'title',ARTIST:'artist',ALBUM:'album',TRACKNUMBER:'track'}[key];if(k)setText(m,k,k==='track'?parseInt(value,10)||0:value);else if(key==='LYRICS'||key==='UNSYNCEDLYRICS')keepLyrics(m,'plain',value.trim());}
+ for(let i=0;i<count;i++){const v=str(u()),cut=v.indexOf('=');if(cut<0)continue;const key=v.slice(0,cut).toUpperCase(),value=v.slice(cut+1);const k={TITLE:'title',ARTIST:'artist',ALBUM:'album',TRACKNUMBER:'track'}[key];if(k)setText(m,k,k==='track'?parseInt(value,10)||0:value);else if(key==='LYRICS'||key==='UNSYNCEDLYRICS')keepLyrics(m,'plain',value.trim());else if(key===TIMED_LYRICS_KEY)keepLyrics(m,'structured',structuredTiming(value));}
 }
 function flacPicture(bytes,m){
  const d=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);let p=0;
@@ -95,6 +149,7 @@ async function readMetadata(file,onlyLyrics){
    if(v===4&&((head[5]&128)||(flags&2)))q=clean(q);if(v===4&&(flags&1))q=q.subarray(4);
    if(name==='USLT'||name==='ULT')keepLyrics(m,'plain',lyricFrame(q,false));
    if(name==='SYLT'||name==='SLT')keepLyrics(m,'synced',lyricFrame(q,true));
+   if(name==='TXXX'||name==='TXX'){const t=readUserTextFrame(q);if(t?.description===TIMED_LYRICS_KEY)keepLyrics(m,'structured',structuredTiming(t.value));}
    if(!onlyLyrics&&fields[name]){const val=text(q.subarray(1),q[0]);setText(m,fields[name],fields[name]==='track'?parseInt(val,10)||0:val);}
    if(!onlyLyrics&&(name==='APIC'||name==='PIC')){
      const j=name==='PIC'?4:split(q,1,false),kind=q[j],mime=name==='PIC'?({'JPG':'image/jpeg','PNG':'image/png'}[ascii(q,1,4)]||'application/octet-stream'):ascii(q,1,j-1);

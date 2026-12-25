@@ -412,3 +412,47 @@ html.audio-active .row.active .equalizer i:nth-child(3),html.audio-active .queue
 #sleepStatus{display:block;margin-top:5px;color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(max-width:700px){.toolbar select{width:134px}}
+
+/* Only the timed-lyrics region has a new appearance. */
+#player.expanded .mini-art .lyrics-panel.timed{
+ background:linear-gradient(0deg,rgba(8,8,8,.72),rgba(8,8,8,.48) 50%,rgba(8,8,8,.65));
+ padding: calc(var(--cover-h,340px)*.40) 26px calc(var(--cover-h,340px)*.52);
+ scrollbar-width:none;overflow-anchor:none;mask-image:linear-gradient(to bottom,transparent 0%,#000 14%,#000 82%,transparent 100%);
+ white-space:normal;text-shadow:none
+}
+#player.expanded .mini-art .lyrics-panel.timed::-webkit-scrollbar{display:none}
+#player.expanded .lyrics-panel.timed .lyric-line{
+ display:block;width:100%;padding:0;margin:0 0 22px;text-align:left;
+ font:300 clamp(23px,6.8vw,31px)/1.22 "Segoe UI Light","Segoe UI",Selawik,Tahoma,Arial,sans-serif;
+ color:#fff;letter-spacing:-.035em;opacity:.30;overflow-wrap:anywhere;
+ transition:opacity .25s ease
+}
+#player.expanded .lyrics-panel.timed .lyric-line.lyric-active{opacity:1;font-weight:300;color:white}
+#player.expanded .lyrics-panel.timed .lyric-line.lyric-adjacent{opacity:.49}
+#player.expanded .lyrics-panel.timed .lyric-line:focus-visible{outline-offset:3px}
+#player.expanded .mini-art .lyrics-panel.timed .lyric-line:last-child{margin-bottom:0}
+/* Timed segments use progressive ink, not invented word timing. */
+#player.expanded .lyrics-panel.timed .lyric-line.lyric-active.has-words{color:rgba(255,255,255,.38)}
+.lyric-line .lyric-word{color:inherit;white-space:pre-wrap}
+.lyric-line.lyric-active .lyric-word.word-done{color:#fff}
+.lyric-line.lyric-active .lyric-word.word-current{
+ color:transparent;background:linear-gradient(90deg,#fff var(--word-fill,0%),rgba(255,255,255,.38) var(--word-fill,0%));
+ -webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 7px #ffffff40)
+}
+#player.expanded .mini-art .lyrics-toggle{box-shadow:none}
+#metaLyricsFile{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.metadata-fields .lyrics-file-label{display:flex;align-items:center;min-height:48px;border:1px solid var(--line);padding:10px 12px;font-size:1rem;color:var(--ink);gap:10px;cursor:pointer;margin-top:3px}
+#metaLyricsFile:focus-visible+.lyrics-file-label{outline:2px solid var(--accent)}
+#metaLyricsFileStatus{font-size:.8rem;color:var(--muted);overflow-wrap:anywhere;margin:3px 0 0}
+.lyric-preview-hint{font-size:.8rem;color:var(--muted);margin:7px 0 0}
+
+/* Artist and album links appear only in Now Playing, not the mini-player. */
+#player.expanded #playing #artist{white-space:normal;overflow:visible}
+#nowContext:not([hidden]){display:flex;align-items:baseline;flex-wrap:wrap;gap:0 6px;min-width:0}
+#nowContext button{padding:2px 0;color:var(--muted);font:inherit;text-align:left;min-height:30px;max-width:100%;overflow-wrap:anywhere}
+#nowContext button:not(:disabled):hover{color:var(--ink);text-decoration:underline}
+#nowContext button:disabled{cursor:default;opacity:.75}
+#metaApplyLyrics{margin:6px 0 0;color:var(--accent);padding:9px 0;min-height:44px;text-align:left}
+#metadataDialog details summary{cursor:pointer;color:var(--muted);min-height:30px}
+/* The no-art music-note placeholder should not compete with lyric text. */
+#player.expanded .mini-art.lyrics-open{color:transparent}
