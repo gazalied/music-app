@@ -33,7 +33,8 @@ function lyricFrame(q,synchronized){
  return synced.length?synced.sort((a,b)=>a.time-b.time):null;
 }
 // The companion field retains exact source timing, including word boundaries and
-// end timestamps which standard SYLT cannot represent. It is strictly bounded
+// end timestamps and vocalist identity/role which standard SYLT cannot
+// represent. It is strictly bounded
 // and only interpreted under the app-specific field name.
 export const TIMED_LYRICS_KEY='MUSIC_SYNCED_LYRICS_V1';
 const MAX_LYRIC_BYTES=512*1024,MAX_LYRIC_TIME=4294967.295;
@@ -49,6 +50,14 @@ export function normalizeSyncedLyrics(value){
   if(!row||typeof row!=='object')fail();
   const time=stamp(row.time),t=txt(row.text);if(time<last||!t.trim())fail();last=time;
   const r={time,text:t};
+  // Optional TTML vocalist metadata is inert text, retained by the
+  // structured companion field rather than interpreted as markup.
+  for(const key of ['agent','role']){
+   if(row[key]===undefined)continue;
+   const value=txt(row[key]);
+   if(!value.trim()||value.length>256||/[\u0000-\u001f\u007f]/.test(value))fail();
+   r[key]=value;
+  }
   if(row.end!==undefined){r.end=row.end===null?null:stamp(row.end);if(r.end!==null&&r.end<time)fail();}
   if(row.words!==undefined){
    if(!Array.isArray(row.words)||row.words.length>10000||(count+=row.words.length)>60000)fail();

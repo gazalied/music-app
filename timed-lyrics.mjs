@@ -1,9 +1,13 @@
-import {parseTTML} from './ttml-lyrics.mjs?v=1.1-r7';
-import {isGapCue} from './lyric-timeline.mjs?v=1.1-r7';
+import {parseTTML} from './ttml-lyrics.mjs?v=1.1-r8';
+import {isGapCue} from './lyric-timeline.mjs?v=1.1-r8';
 export function parseTimedLyrics(raw,name=''){
  if(typeof raw!=='string'||raw.length>2_000_000)throw Error('Lyrics file is too large.');
  raw=raw.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
- if(/\.(ttml|dfxp|xml)$/i.test(name)||/^\s*(?:<\?xml[^>]*>\s*)?<(?:[\w.-]+:)?tt(?:\s|>)/i.test(raw))return parseTTML(raw).filter(r=>!isGapCue(r.text));
+ if(/\.(ttml|dfxp|xml)$/i.test(name)||/^\s*(?:<\?xml[^>]*>\s*)?<(?:[\w.-]+:)?tt(?:\s|>)/i.test(raw)){
+  const parsed=parseTTML(raw),clean=parsed.filter(r=>!isGapCue(r.text));
+  Object.defineProperties(clean,{diagnostics:{value:parsed.diagnostics||[],enumerable:false},profile:{value:parsed.profile||'ttml',enumerable:false}});
+  return clean;
+ }
  const rows=[],gapStarts=[],parseTime=s=>s.replace(',','.').split(':').map(Number).reduce((n,x)=>n*60+x,0);
  function segments(content,delta,kind){
    const reg=kind==='vtt'?/<((?:\d+:)?\d{2}:\d{2}[,.]\d{2,3})>/g:/<(\d{1,4}:\d{2}(?:[.:]\d{1,3})?)>/g;

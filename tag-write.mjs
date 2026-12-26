@@ -1,7 +1,7 @@
 // Local, lossless tag writer. Audio is never decoded or recompressed: slices of
 // the original File are joined with fresh metadata. Refuse uncommon layouts
 // we cannot safely interpret instead of guessing where the audio starts.
-import {TIMED_LYRICS_KEY,normalizeSyncedLyrics,readUserTextFrame} from './tags.mjs?v=1.1-r7';
+import {TIMED_LYRICS_KEY,normalizeSyncedLyrics,readUserTextFrame} from './tags.mjs?v=1.1-r8';
 const enc=new TextEncoder(), dec=new TextDecoder('utf-8',{fatal:true});
 const MAX_META=24*1024*1024, MAX_FIELD=512*1024;
 const ascii=(b,p,n)=>String.fromCharCode(...b.subarray(p,p+n));
@@ -27,17 +27,21 @@ function makeTimedFields(rows,ver){
  const encode=modern?s=>enc.encode(s):utf16;
  const fragments=[];
  for(const [i,row] of rows.entries()){
-  // Newline delimits lyric lines for standards-based SYLT consumers. Keep
-  // explicit timed fragments when present; otherwise use the entire line.
-  const next=rows[i+1]?.time??Infinity;
-  const timed=row.words?.length&&row.words.every(w=>w.time!==null&&w.time>=row.time&&w.time<=next);
+  // SYLT has one flat timeline, but its timestamps can still preserve
+  // all explicit fragment starts from simultaneous voices. Keep the full
+  // voice structure, durations and exact precision in the companion field.
+  // When a line lacks explicit fragment timing, use its whole-line start.
+  const timed=row.words?.length&&row.words.every(w=>w.time!==null&&w.time>=row.time);
   const words=timed?row.words.filter(w=>w.text.length):[];
   if(words.length){
    for(const [j,w] of words.entries())fragments.push({time:w.time,text:(i&&j===0?'\n':'')+w.text});
   }else fragments.push({time:row.time,text:(i?'\n':'')+row.text});
  }
- // SYLT text timestamps are uint32 milliseconds, while companion JSON
- // preserves the original numeric precision, cue ends and fragment text.
+ // Sort chronologically (stable for coincident starts); a different
+ // vocalist starting does not truncate or discard the previous fragment.
+ fragments.sort((a,b)=>a.time-b.time);
+ // SYLT timestamps are uint32 milliseconds; the JSON companion preserves
+ // exact numeric precision, cue/word ends, fragment text and vocalist roles.
  const body=concat([new Uint8Array([encoding,0x75,0x6e,0x64,2,1]),encode('Music'),term,
    ...fragments.flatMap(f=>[encode(f.text),term,putInteger(Math.round(f.time*1000),4)])]);
  const payload=JSON.stringify({synced:rows});

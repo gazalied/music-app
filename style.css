@@ -475,3 +475,20 @@ html.audio-active .lyrics-gap i:nth-child(3){animation-delay:.36s}
 @media(prefers-reduced-motion:reduce){html.audio-active .lyrics-gap i{animation:none;opacity:.85}}
 #metaLyricsFile:focus-visible+.lyrics-file-row .lyrics-file-label{outline:2px solid var(--accent)}
 #player.expanded .lyrics-panel.timed.is-gap{mask-image:linear-gradient(to bottom,transparent 0%,#000 13%,#000 36%,transparent 44%,transparent 56%,#000 64%,#000 84%,transparent)}
+
+/* Keep lightweight Metro typography; vocalists remain independent rows. */
+#player.expanded .lyrics-panel.timed .lyric-line.vocal-other:not(.vocal-backing){text-align:right}
+#player.expanded .lyrics-panel.timed .lyric-line.vocal-backing{font-size:clamp(18px,5.25vw,24px);font-weight:300;padding-left:12px;color:#ddd;opacity:.25}
+#player.expanded .lyrics-panel.timed .lyric-line.vocal-backing.lyric-active{font-weight:300;opacity:.79}
+#player.expanded .lyrics-panel.timed .lyric-line.vocal-backing.lyric-active.has-words{color:#ffffff4f}
+.lyric-line.lyric-active .lyric-word.word-current{filter:drop-shadow(0 0 4px #ffffff54) drop-shadow(0 0 9px #ffffff20)}
+/* Three dots describe only meaningful gaps. Their fill tracks the audio clock. */
+.lyrics-gap i{background:linear-gradient(90deg,#fff var(--dot-fill,0%),#ffffff45 var(--dot-fill,0%));opacity:1}
+html.audio-active .lyrics-gap i{animation:lyric-gap-soft 1.7s ease-in-out infinite}
+html.audio-active .lyrics-gap i:nth-child(2){animation-delay:.16s}
+html.audio-active .lyrics-gap i:nth-child(3){animation-delay:.32s}
+@keyframes lyric-gap-soft{0%,100%{transform:scale(.85);box-shadow:0 0 4px #fff3}45%{transform:scale(1.06);box-shadow:0 0 10px #fff5}}
+@media(prefers-reduced-motion:reduce){html.audio-active .lyrics-gap i{animation:none}}
+#metaTimingReport{margin:8px 0}
+#metaTimingSummary{font-size:.85rem;color:var(--accent);min-height:28px}
+#metaTimingDetails{font:400 .8rem/1.5 "Segoe UI",Selawik,Tahoma,Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;color:var(--muted);margin:5px 0;user-select:text;-webkit-user-select:text}
