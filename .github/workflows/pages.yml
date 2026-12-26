@@ -24,6 +24,9 @@ jobs:
           node --check sw.js
           node --check tag-write.mjs
           node --check timed-lyrics.mjs
+          node --check ttml-lyrics.mjs
+          node --check lyric-timeline.mjs
+          node --check lyric-prompt.mjs
           node tests/tags.mjs
           node tests/tag-write.mjs
           node tests/queue.mjs
@@ -37,8 +40,10 @@ jobs:
           node tests/lyrics.mjs
           node tests/timed-tags.mjs
           node tests/timed-ui.mjs
+          node tests/ttml.mjs
+          node tests/lyric-timeline.mjs
           mkdir site
-          cp index.html style.css app.mjs tags.mjs tag-write.mjs timed-lyrics.mjs online.mjs manifest.webmanifest sw.js icon.svg icon-192.png icon-512.png site/
+          cp index.html style.css app.mjs tags.mjs tag-write.mjs timed-lyrics.mjs ttml-lyrics.mjs lyric-timeline.mjs lyric-prompt.mjs online.mjs manifest.webmanifest sw.js icon.svg icon-192.png icon-512.png site/
           cp -R fonts site/
       - uses: actions/upload-pages-artifact@v3
         with:

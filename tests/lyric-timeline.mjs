@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {parseTimedLyrics} from '../timed-lyrics.mjs';
+import {buildLyricTimeline,lyricStateAt,isGapCue} from '../lyric-timeline.mjs';
+import {LYRIC_TRANSCRIPTION_PROMPT} from '../lyric-prompt.mjs';
+import {normalizeSyncedLyrics} from '../tags.mjs';
+const state=(rows,t)=>lyricStateAt(buildLyricTimeline(rows),t);
+const lrc=parseTimedLyrics('[00:02.00]<00:02.00>Silver <00:03.00>lanterns<00:04.00>\n[00:10.00]Blue water','x.lrc');
+assert.equal(lrc[0].end,4);assert.equal(lrc[0].words.at(-1).end,4);assert.deepEqual(state(lrc,3).active,[0]);assert.equal(state(lrc,5).gap,true);assert.deepEqual(state(lrc,10).active,[1]);
+const plain=parseTimedLyrics('[00:02.00]One\n[00:04.00]\n[00:10.00]Two\n[00:12.00]• • •','x.lrc');
+assert.equal(plain.length,2);assert.equal(plain[0].end,4);assert.equal(plain[1].end,12);assert.equal(state(plain,5).gap,true);assert.equal(state(plain,14).gap,true);
+const legacy=[{time:2,text:'One'},{time:4,text:'…'},{time:10,text:'Two'}];assert.equal(state(legacy,6).gap,true);assert.deepEqual(state(legacy,11).active,[2]);assert(isGapCue('...'));assert(!isGapCue('Hello...'));
+const unbounded=parseTimedLyrics('[00:02.00]One\n[00:10.00]Two','x.lrc');assert.deepEqual(state(unbounded,5).active,[0]);assert.deepEqual(state(unbounded,40).active,[1]);
+const vtt=parseTimedLyrics('WEBVTT\n\n00:02.000 --> 00:09.000\nSilver <00:03.000>lanterns\n\n00:04.000 --> 00:06.000\nBlue <00:05.000>water','x.vtt');
+assert.deepEqual(state(vtt,5).active,[0,1]);assert.deepEqual(state(vtt,7).active,[0]);assert.equal(state(vtt,9).gap,true);assert.equal(vtt[0].words[0].time,2);assert.equal(vtt[0].words.at(-1).end,9);
+const example=LYRIC_TRANSCRIPTION_PROMPT.match(/<\?xml[\s\S]*?<\/tt>/)[0],ttml=parseTimedLyrics(example,'prompt.ttml');
+assert.equal(ttml[0].time,2);assert.equal(ttml[0].end,4);assert.equal(ttml[0].words[1].time,3);assert.equal(ttml[0].words[1].end,4);assert.equal(ttml[1].time,10);assert.equal(state(ttml,5).gap,true);
+assert.equal(normalizeSyncedLyrics({synced:ttml}).synced[1].time,10);
+console.log('Enhanced LRC end gaps, bare/legacy marker gaps, line-only compatibility, WebVTT overlap and exact prompt TTML verified.');

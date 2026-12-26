@@ -456,3 +456,22 @@ html.audio-active .row.active .equalizer i:nth-child(3),html.audio-active .queue
 #metadataDialog details summary{cursor:pointer;color:var(--muted);min-height:30px}
 /* The no-art music-note placeholder should not compete with lyric text. */
 #player.expanded .mini-art.lyrics-open{color:transparent}
+
+/* Lyrics import remains one compact row with the inline copy action. */
+.metadata-fields .lyrics-file-row{display:flex;align-items:stretch;gap:14px;margin-top:3px}
+.metadata-fields .lyrics-file-row .lyrics-file-label{flex:1;min-width:0;margin:0}
+#copyLyricsPrompt{color:var(--accent);font:300 1rem/1.2 "Segoe UI Light","Segoe UI",Selawik,sans-serif;padding:0 4px;min-height:48px;flex:none}
+#lyricsPromptText:not([hidden]){display:block;margin-top:8px;user-select:text;-webkit-user-select:text}
+#lyricsPromptText[hidden]{display:none}
+/* A quiet three-dot indicator is a playback state, never lyric text. */
+.lyrics-gap{position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;gap:7px;pointer-events:none}
+.lyrics-gap[hidden]{display:none!important}
+.lyrics-gap i{display:block;width:8px;height:8px;border-radius:50%;background:white;opacity:.72;box-shadow:0 0 12px #fff5}
+#player.expanded .lyrics-panel.timed.is-gap .lyric-line{opacity:.24}
+html.audio-active .lyrics-gap i{animation:lyric-gap-breathe 1.6s ease-in-out infinite}
+html.audio-active .lyrics-gap i:nth-child(2){animation-delay:.18s}
+html.audio-active .lyrics-gap i:nth-child(3){animation-delay:.36s}
+@keyframes lyric-gap-breathe{0%,70%,100%{opacity:.32;transform:scale(.8)}35%{opacity:1;transform:scale(1.1)}}
+@media(prefers-reduced-motion:reduce){html.audio-active .lyrics-gap i{animation:none;opacity:.85}}
+#metaLyricsFile:focus-visible+.lyrics-file-row .lyrics-file-label{outline:2px solid var(--accent)}
+#player.expanded .lyrics-panel.timed.is-gap{mask-image:linear-gradient(to bottom,transparent 0%,#000 13%,#000 36%,transparent 44%,transparent 56%,#000 64%,#000 84%,transparent)}

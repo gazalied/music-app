@@ -1,7 +1,10 @@
+import {parseTTML} from './ttml-lyrics.mjs?v=1.1-r7';
+import {isGapCue} from './lyric-timeline.mjs?v=1.1-r7';
 export function parseTimedLyrics(raw,name=''){
  if(typeof raw!=='string'||raw.length>2_000_000)throw Error('Lyrics file is too large.');
  raw=raw.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
- const rows=[],parseTime=s=>s.replace(',','.').split(':').map(Number).reduce((n,x)=>n*60+x,0);
+ if(/\.(ttml|dfxp|xml)$/i.test(name)||/^\s*(?:<\?xml[^>]*>\s*)?<(?:[\w.-]+:)?tt(?:\s|>)/i.test(raw))return parseTTML(raw).filter(r=>!isGapCue(r.text));
+ const rows=[],gapStarts=[],parseTime=s=>s.replace(',','.').split(':').map(Number).reduce((n,x)=>n*60+x,0);
  function segments(content,delta,kind){
    const reg=kind==='vtt'?/<((?:\d+:)?\d{2}:\d{2}[,.]\d{2,3})>/g:/<(\d{1,4}:\d{2}(?:[.:]\d{1,3})?)>/g;
    const list=[...content.matchAll(reg)];if(!list.length)return {text:content.replace(/<[^>]+>/g,'').trim()};
@@ -20,7 +23,7 @@ export function parseTimedLyrics(raw,name=''){
    for(const block of raw.split(/\n\s*\n/)){
      const a=block.split('\n'),i=a.findIndex(s=>s.includes('-->'));if(i<0)continue;
      const m=a[i].match(/((?:\d+:)?\d{2}:\d{2}[,.]\d{2,3})\s*-->\s*((?:\d+:)?\d{2}:\d{2}[,.]\d{2,3})/);
-     if(m){const t=parseTime(m[1]),end=parseTime(m[2]);let l=segments(a.slice(i+1).join('\n'),0,'vtt');if(l.text&&Number.isFinite(t)&&end>t)rows.push({time:t,end,...l})}
+     if(m){const t=parseTime(m[1]),end=parseTime(m[2]);let l=segments(a.slice(i+1).join('\n'),0,'vtt');if(l.text&&Number.isFinite(t)&&end>t){if(isGapCue(l.text))gapStarts.push(t);else{if(l.words?.length){if(l.words[0].time===null)l.words[0].time=t;const last=l.words.at(-1);if(last.end==null)last.end=end;}rows.push({time:t,end,...l});}}}
    }
  }else{
    const offset=Number(raw.match(/^\[offset\s*:\s*([+-]?\d+)\]/mi)?.[1]||0)/1000;
@@ -29,10 +32,24 @@ export function parseTimedLyrics(raw,name=''){
    for(const line of raw.split('\n')){
      const matches=[...line.matchAll(reg)];if(!matches.length)continue;
      const first=stamp(matches[0]),content=line.replace(reg,'');
-     for(const m of matches){let t=stamp(m);if(Number(m[2])>=60||!Number.isFinite(t))continue;let l=segments(content,offset+t-first,'lrc');if(l.text)rows.push({time:Math.max(0,t),...l})}
+     for(const m of matches){let t=stamp(m);if(Number(m[2])>=60||!Number.isFinite(t))continue;let l=segments(content,offset+t-first,'lrc');if(!l.text||isGapCue(l.text)){gapStarts.push(Math.max(0,t));continue;}
+     const lastTag=content.trimEnd().match(/<(\d{1,4}):(\d{2})(?:[.:](\d{1,3}))?>$/);
+     const endTag=lastTag?stamp(lastTag)+t-first:null;
+     const knownEnd=endTag!=null&&endTag>Math.max(0,t)?endTag:null;
+     if(l.words?.length&&l.words[0].time===null)l.words[0].time=Math.max(0,t);
+     rows.push({time:Math.max(0,t),...l,...(knownEnd!=null?{end:knownEnd}:{})});}
    }
  }
  const sorted=rows.sort((a,b)=>a.time-b.time).filter((x,i,a)=>!i||x.time!==a[i-1].time||x.text!==a[i-1].text);
+ // A timestamp-only LRC row or literal three-dot legacy marker explicitly
+ // terminates the preceding *unbounded* cue. Never invent a line ending.
+ gapStarts.sort((a,b)=>a-b);
+ for(let i=0;i<sorted.length;i++){
+  const r=sorted[i];if(r.end!=null)continue;
+  let lo=0,hi=gapStarts.length;while(lo<hi){let m=(lo+hi)>>1;if(gapStarts[m]<=r.time)lo=m+1;else hi=m;}
+  let j=i+1;while(j<sorted.length&&sorted[j].time===r.time)j++;const gap=gapStarts[lo],next=sorted[j]?.time??Infinity;
+  if(gap!=null&&gap<=next)r.end=gap;
+ }
  if(sorted.length>10000||sorted.reduce((n,x)=>n+(x.words?.length||0),0)>50000)throw Error('Too many lyric timestamps.');
  for(const r of sorted){
   if(!Number.isFinite(r.time)||r.time<0||r.time>86400||r.text.length>20000)throw Error('Invalid lyric timestamp or line.');

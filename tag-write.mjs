@@ -1,7 +1,7 @@
 // Local, lossless tag writer. Audio is never decoded or recompressed: slices of
 // the original File are joined with fresh metadata. Refuse uncommon layouts
 // we cannot safely interpret instead of guessing where the audio starts.
-import {TIMED_LYRICS_KEY,normalizeSyncedLyrics,readUserTextFrame} from './tags.mjs?v=1.1-r6';
+import {TIMED_LYRICS_KEY,normalizeSyncedLyrics,readUserTextFrame} from './tags.mjs?v=1.1-r7';
 const enc=new TextEncoder(), dec=new TextDecoder('utf-8',{fatal:true});
 const MAX_META=24*1024*1024, MAX_FIELD=512*1024;
 const ascii=(b,p,n)=>String.fromCharCode(...b.subarray(p,p+n));
