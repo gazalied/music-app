@@ -1,0 +1,16 @@
+import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';
+const src=fs.readFileSync('app.mjs','utf8'),mem=new Map(),events={},timers=new Map();let timer=0,now=1000,plays=0,pauses=0;
+const c={media:null,Date:{now:()=>now},current:'song',playbackUrl:'blob:current',audio:{currentTime:42,paused:false,ended:false,error:null,play(){plays++;this.paused=false;return Promise.resolve()},pause(){pauses++;this.paused=true}},restoring:false,resetting:false,db:{},epoch:1,sleepStopped:false,pendingTrack:null,queue:['song'],checkSleepTimer:()=>false,prepareNext(){},save(){},notice(){},renderPlayer(){},$:()=>({dataset:{}}),op:()=>Promise.resolve(),localStorage:{getItem:k=>mem.get(k)||null,setItem:(k,v)=>mem.set(k,v)},document:{hidden:false,visibilityState:'visible',addEventListener:(k,f)=>events[k]=f},window:{addEventListener:(k,f)=>events[k]=f},setTimeout:(fn)=>{timers.set(++timer,fn);return timer},clearTimeout:i=>timers.delete(i),play:async(id,options)=>{c.reopened={id,options}},sourceQueue:[],manualNext:[],manualTail:[],continuationTail:[],queueExcluded:[],continuationMode:'source',queueOrigin:'Library',repeat:0,shuffle:false};
+vm.createContext(c);vm.runInContext(src.slice(src.indexOf("const checkpointKey="),src.indexOf("function save(){"))+src.slice(src.indexOf('function syncMediaSession('),src.indexOf('function time(n)')),c);
+const run=async expr=>await vm.runInContext(expr,c);
+await run('wantsPlayback=true; checkpoint(true)');assert.equal(JSON.parse(mem.get('music-playback-checkpoint-v1')).time,42);
+assert.equal(await run("restoreCheckpoint({current:'song',time:10,savedAt:100})"),42);
+assert.equal(await run("restoreCheckpoint({current:'other',time:10,savedAt:100})"),10);
+await run('leavePlaybackView()');c.audio.paused=true;c.document.hidden=false;c.document.visibilityState='visible';await run('considerResume()');
+const fire=async()=>{const callbacks=[...timers.values()];timers.clear();for(const f of callbacks)await f();await new Promise(r=>setImmediate(r))};await fire();assert.equal(plays,1);assert.equal(c.audio.paused,false);
+await run('pausePlayback(); leavePlaybackView(); considerResume()');await fire();assert.equal(plays,1);assert.equal(pauses,1);
+await run('wantsPlayback=true; interrupted=true; sleepStopped=true; leavePlaybackView(); considerResume()');await fire();assert.equal(plays,1);
+await run('sleepStopped=false; cancelRecovery()');c.audio.error={code:2};c.audio.currentTime=0;await run('resumePlayback()');assert.equal(c.reopened.id,'song');assert.equal(c.reopened.options.time,42);assert.equal(c.reopened.options.askPermission,true);
+await run('recoveryBusy=false; pendingTrack="another"; pausePlayback()');assert.equal(c.pendingTrack,null);assert.equal(c.epoch,2);
+assert.match(src,/\['play',\(\)=>resumePlayback\(\)\]/);assert.match(src,/\['pause',pausePlayback\]/);assert.match(src,/if\(audio\.paused&&!wantsPlayback&&!current/);
+console.log('Resume: checkpoint restoration, foreground interruption, manual pause, sleep, decoder recovery, pending read and Media Session handlers passed.');

@@ -1,5 +1,5 @@
-import {parseTTML} from './ttml-lyrics.mjs?v=1.1-r8';
-import {isGapCue} from './lyric-timeline.mjs?v=1.1-r8';
+import {parseTTML} from './ttml-lyrics.mjs?v=1.1-r9';
+import {isGapCue} from './lyric-timeline.mjs?v=1.1-r9';
 export function parseTimedLyrics(raw,name=''){
  if(typeof raw!=='string'||raw.length>2_000_000)throw Error('Lyrics file is too large.');
  raw=raw.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');

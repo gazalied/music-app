@@ -492,3 +492,6 @@ html.audio-active .lyrics-gap i:nth-child(3){animation-delay:.32s}
 #metaTimingReport{margin:8px 0}
 #metaTimingSummary{font-size:.85rem;color:var(--accent);min-height:28px}
 #metaTimingDetails{font:400 .8rem/1.5 "Segoe UI",Selawik,Tahoma,Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;color:var(--muted);margin:5px 0;user-select:text;-webkit-user-select:text}
+
+/* Incremental rendering without pagination controls. */
+.list-sentinel{height:1px;min-height:1px;width:100%;pointer-events:none;flex:none;}

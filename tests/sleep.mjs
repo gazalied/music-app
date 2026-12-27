@@ -6,7 +6,7 @@ const timerCode=src.slice(src.indexOf("const sleepKey="),src.indexOf("const libr
 let now=1000,timerId=0,pauses=0,saves=0,renders=0,noticeText='';
 const storage=new Map(),nodes=new Map(),timers=new Map();
 function ctx(){
- const c={$:id=>{if(!nodes.has(id))nodes.set(id,{textContent:'',dataset:{}});return nodes.get(id)},Date:{now:()=>now},pendingTrack:null,epoch:11,audio:{pause(){pauses++}},renderPlayer(){renders++},save(){saves++},notice(v){noticeText=v},localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},setTimeout:(fn,ms)=>{timers.set(++timerId,{fn,ms});return timerId},clearTimeout:id=>timers.delete(id),document:{addEventListener(){}},window:{addEventListener(){}}};
+ const c={$:id=>{if(!nodes.has(id))nodes.set(id,{textContent:'',dataset:{}});return nodes.get(id)},Date:{now:()=>now},pendingTrack:null,epoch:11,audio:{pause(){pauses++}},renderPlayer(){renders++},save(){saves++},cancelRecovery(){},notice(v){noticeText=v},localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},setTimeout:(fn,ms)=>{timers.set(++timerId,{fn,ms});return timerId},clearTimeout:id=>timers.delete(id),document:{addEventListener(){}},window:{addEventListener(){}}};
  vm.createContext(c);vm.runInContext(timerCode,c);return c;
 }
 let c=ctx();c.restoreSleepTimer();assert.equal(nodes.get('sleepStatus').textContent,'off');
