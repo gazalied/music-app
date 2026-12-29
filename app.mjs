@@ -1,8 +1,8 @@
-import {readTags,readLyrics,repairTitle,normalizeSyncedLyrics} from './tags.mjs?v=1.1-r9';
-import {parseTimedLyrics} from './timed-lyrics.mjs?v=1.1-r9';
-import {buildLyricTimeline,lyricStateAt,isGapCue} from './lyric-timeline.mjs?v=1.1-r9';
-import {LYRIC_TRANSCRIPTION_PROMPT} from './lyric-prompt.mjs?v=1.1-r9';
-import {writeEditedTags,supportedEditable} from './tag-write.mjs?v=1.1-r9';
+import {readTags,readLyrics,repairTitle,normalizeSyncedLyrics} from './tags.mjs?v=1.1-r10';
+import {parseTimedLyrics} from './timed-lyrics.mjs?v=1.1-r10';
+import {buildLyricTimeline,lyricStateAt,isGapCue} from './lyric-timeline.mjs?v=1.1-r10';
+import {LYRIC_TRANSCRIPTION_PROMPT} from './lyric-prompt.mjs?v=1.1-r10';
+import {writeEditedTags,supportedEditable} from './tag-write.mjs?v=1.1-r10';
 const editableName=name=>supportedEditable(name);
 const $=id=>document.getElementById(id), audio=$('audio'), selection={view:'songs',detail:null,query:'',sort:'album'}, sort=new Intl.Collator(undefined,{numeric:false,sensitivity:'base'});
 let resetting=false;
@@ -1335,27 +1335,32 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 function statsFor(days){
  const since=days?Date.now()-days*86400000:0;
  const records=[...listenRecords.values()].filter(r=>Date.parse(r.startedAt)>=since);
- const tracks=new Map(),plays=new Map(),artists=new Map();
+ const tracks=new Map(),plays=new Map();
  for(const r of records){
    const edited=byId(r.trackId),meta=edited?.metadataEdited?edited:r;
    const k=JSON.stringify([meta.title,meta.artist,meta.album]),seconds=Number(r.listenedSeconds)||0;
    const t=tracks.get(k)||{title:meta.title,artist:meta.artist,album:meta.album,seconds:0,plays:0};t.seconds+=seconds;tracks.set(k,t);
    const id=r.playId||r.id,p=plays.get(id)||{key:k,seconds:0,duration:r.trackDurationSeconds};p.seconds+=seconds;plays.set(id,p);
-   artists.set(meta.artist,(artists.get(meta.artist)||0)+seconds);
  }
  for(const p of plays.values())if(p.seconds>=Math.min(30,(p.duration||60)/2))tracks.get(p.key).plays++;
- const sorted=[...tracks.values()].sort((a,b)=>b.seconds-a.seconds);
- return {records,total:records.reduce((sum,r)=>sum+(Number(r.listenedSeconds)||0),0),tracks:sorted,plays:sorted.reduce((sum,t)=>sum+t.plays,0),artists:[...artists].sort((a,b)=>b[1]-a[1])};
+ const sorted=[...tracks.values()].sort((a,b)=>b.seconds-a.seconds),artists=new Map();
+ for(const t of sorted){
+   const a=artists.get(t.artist)||{artist:t.artist,seconds:0,plays:0};
+   a.seconds+=t.seconds;a.plays+=t.plays;artists.set(t.artist,a);
+ }
+ return {records,total:records.reduce((sum,r)=>sum+(Number(r.listenedSeconds)||0),0),tracks:sorted,plays:sorted.reduce((sum,t)=>sum+t.plays,0),artists:[...artists.values()].sort((a,b)=>b.seconds-a.seconds)};
 }
 function durationLabel(n){return n>=3600?Math.floor(n/3600)+'h '+Math.floor(n%3600/60)+'m':Math.floor(n/60)+'m '+Math.floor(n%60)+'s';}
+function playCountLabel(n){return n+' '+(n===1?'play':'plays');}
 function statArt(t){const song=songs.find(s=>tagKey(s.title)===tagKey(t.title)&&tagKey(s.artist)===tagKey(t.artist)&&tagKey(s.album)===tagKey(t.album));return art(song,'stat-art');}
-function statBar(label,sub,seconds,max,{rank=null,artwork=null}={}){
+function statBar(label,sub,seconds,max,{rank=null,artwork=null,plays=0}={}){
  const row=create('div',null,'stat-bar-row'+(rank==null?' artist':''));
  if(rank!=null)row.append(create('span',String(rank),'rank'),artwork);
  const copy=create('div',null,'stat-bar-label'),meter=create('div',null,'stat-meter'),fill=create('i');
  fill.style.width=(Math.max(0,Math.min(1,seconds/(max||1)))*100)+'%';meter.append(fill);
  copy.append(create('b',label));if(sub)copy.append(create('small',sub));copy.append(meter);
- row.append(copy,create('span',durationLabel(seconds),'stat-time'));return row;
+ const values=create('div',null,'stat-values');values.append(create('span',playCountLabel(plays),'stat-plays'),create('span',durationLabel(seconds),'stat-time'));
+ row.append(copy,values);return row;
 }
 function renderStats(box){
  const stats=statsFor(statsDays),head=create('div',null,'stats-head'),filters=create('div',null,'stats-filters');
@@ -1369,11 +1374,11 @@ function renderStats(box){
  }box.append(cards);
  const top=create('section',null,'stats-section');top.append(create('h3','most listened'));
  const t=stats.tracks[0];
- if(t){const hero=create('div',null,'stats-hero'),copy=create('div',null,'stats-hero-copy');copy.append(create('span','#1','rank'),create('b',t.title),create('small',t.artist),create('strong',durationLabel(t.seconds)));hero.append(statArt(t),copy);top.append(hero);
-  for(const [i,row] of stats.tracks.slice(1,20).entries())top.append(statBar(row.title,row.artist,row.seconds,t.seconds,{rank:i+2,artwork:statArt(row)}));
+ if(t){const hero=create('div',null,'stats-hero'),copy=create('div',null,'stats-hero-copy');copy.append(create('span','#1','rank'),create('b',t.title),create('small',t.artist),create('strong',playCountLabel(t.plays)),create('span',durationLabel(t.seconds),'stat-time'));hero.append(statArt(t),copy);top.append(hero);
+  for(const [i,row] of stats.tracks.slice(1,20).entries())top.append(statBar(row.title,row.artist,row.seconds,t.seconds,{rank:i+2,artwork:statArt(row),plays:row.plays}));
  }else top.append(create('p','No listening history yet.','empty'));
  box.append(top);
- if(stats.artists.length){const artists=create('section',null,'stats-section');artists.append(create('h3','top artists'));const max=stats.artists[0][1];for(const [name,seconds] of stats.artists.slice(0,10))artists.append(statBar(name,null,seconds,max));box.append(artists);}
+ if(stats.artists.length){const artists=create('section',null,'stats-section');artists.append(create('h3','top artists'));const max=stats.artists[0].seconds;for(const row of stats.artists.slice(0,10))artists.append(statBar(row.artist,null,row.seconds,max,{plays:row.plays}));box.append(artists);}
  box.append(button('↓ Export listening history',exportHistory,'stats-export'));
 }
 function exportHistory(){
@@ -1381,7 +1386,7 @@ function exportHistory(){
  const daily=new Map();for(const r of stats.records){const day=r.startedAt.slice(0,10);daily.set(day,(daily.get(day)||0)+r.listenedSeconds);}
  const lines=['# Music listening history', 'Exported: '+new Date().toISOString(),'Source: local Music PWA; no server tracking',
  'Total listened seconds: '+Math.round(stats.total),'Meaningful plays: '+stats.plays,'Unique tracks: '+stats.tracks.length,
- '', '# Daily listening seconds (UTC)', ...[...daily].sort().map(([day,seconds])=>JSON.stringify({day,seconds:Math.round(seconds)})), '', '# Top artists', ...stats.artists.map(([artist,seconds])=>JSON.stringify({artist,seconds:Math.round(seconds)})), '', '# Top tracks by listening seconds', ...stats.tracks.map(t=>JSON.stringify(t)),
+ '', '# Daily listening seconds (UTC)', ...[...daily].sort().map(([day,seconds])=>JSON.stringify({day,seconds:Math.round(seconds)})), '', '# Top artists', ...stats.artists.map(({artist,seconds,plays})=>JSON.stringify({artist,seconds:Math.round(seconds),plays})), '', '# Top tracks by listening seconds', ...stats.tracks.map(t=>JSON.stringify(t)),
  '', '# Individual playback segments (JSON Lines)', ...stats.records.sort((a,b)=>Date.parse(a.startedAt)-Date.parse(b.startedAt)).map(r=>JSON.stringify(r))];
  const blob=new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=create('a');
  a.href=url;a.download='Music-listening-history-'+date+'.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -1400,4 +1405,4 @@ async function upgradeLocalFlac(){
   const good=batch.filter(Boolean);if(good.length){await writeBatch(good);const map=new Map(good.map(s=>[s.id,s]));replaceSongs(songs.map(s=>map.get(s.id)||s));render();if(map.has(current))setSession(byId(current));}
  }
 }
-if(linkedFolders.length)setTimeout(()=>void syncFolders({force:true}),songs.length?1100:0);else if(!localStorage.getItem('music-library-prompted')){localStorage.setItem('music-library-prompted','1');libraryDialog.showModal();}if(db&&!linkedFolders.length)void upgradeLocalFlac().catch(()=>{});if('serviceWorker'in navigator){const previousController=navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!previousController)return;if(audio.paused&&!wantsPlayback&&!current&&!folderSyncBusy&&!metadataBusy)location.reload();else notice('New version ready. Reload when you finish listening.');},{once:true});navigator.serviceWorker.register('./sw.js?v=1.1-r9',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});}
+if(linkedFolders.length)setTimeout(()=>void syncFolders({force:true}),songs.length?1100:0);else if(!localStorage.getItem('music-library-prompted')){localStorage.setItem('music-library-prompted','1');libraryDialog.showModal();}if(db&&!linkedFolders.length)void upgradeLocalFlac().catch(()=>{});if('serviceWorker'in navigator){const previousController=navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!previousController)return;if(audio.paused&&!wantsPlayback&&!current&&!folderSyncBusy&&!metadataBusy)location.reload();else notice('New version ready. Reload when you finish listening.');},{once:true});navigator.serviceWorker.register('./sw.js?v=1.1-r10',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});}

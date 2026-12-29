@@ -272,7 +272,12 @@ html.audio-active .row.active .equalizer i:nth-child(3),html.audio-active .queue
 .stat-bar-label small{font-size:.75rem;color:var(--muted)}
 .stat-bar-label .stat-meter{height:5px;background:var(--line);margin-top:6px;overflow:hidden}
 .stat-meter i{height:100%;display:block;background:var(--accent);min-width:2px}
+.stat-values{display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:0;text-align:right}
+.stat-plays{font-size:.9rem;color:var(--accent);white-space:nowrap}
 .stat-time{font-size:.8rem;color:var(--muted);white-space:nowrap}
+.stats-hero-copy .stat-time{display:block;margin-top:2px}
+.stat-bar-row.artist .stat-bar-label b{white-space:normal;overflow-wrap:anywhere}
+
 .stats-export{width:100%;text-align:center;margin:26px 0 12px;color:var(--accent);min-height:48px}
 
 #playing[aria-disabled=true]{cursor:default}
